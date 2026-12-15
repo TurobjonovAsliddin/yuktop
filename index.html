@@ -1,121 +1,70 @@
 <!DOCTYPE html>
 <html lang="uz">
 <head>
-<meta charset="utf-8">
-<title>YukTop — yuk va mashina topish</title>
-<meta name="claude:search" content="Yuk tashish uchun demo mini ilova. Mijoz yukining manzili, hajmi va kerakli mashina turini yozadi, haydovchi esa mos yuklarni ko‘rib narx taklif qiladi. Telegram mini app ko‘rinishidagi yuk birjasi, Farg‘ona–Toshkent yo‘nalishi.">
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#102a30">
+<title>YukBor.uz — Yuk va transport birjasi</title>
 <style>
-:root{--bg:#eef1f3;--card:#fff;--ink:#1c2329;--mute:#5c6770;--line:#d5dbe0;--acc:#f2b705;--on-acc:#1c2329;--ok:#1d7a4a;
-box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12171b;--card:#1c2329;--ink:#eef1f3;--mute:#9aa6af;--line:#2d373f;--ok:#4cc88a;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#12171b;--card:#1c2329;--ink:#eef1f3;--mute:#9aa6af;--line:#2d373f;--ok:#4cc88a;color-scheme:dark}
-*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:520px;margin:0 auto;padding:16px}
-h1,h2{font-family:Archivo,system-ui,sans-serif;margin:0}
-.route{display:flex;align-items:center;gap:8px;font:800 22px Archivo,system-ui,sans-serif}
-.route i{flex:1;height:0;border-top:3px dashed var(--acc);position:relative}
-.route i::after{content:"";position:absolute;right:-2px;top:-8px;width:13px;height:13px;border-radius:50%;background:var(--acc)}
-.sub{color:var(--mute);margin:4px 0 14px}
-.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--line);padding:4px;border-radius:12px;margin-bottom:14px}
-.tabs button{border:0;padding:11px;border-radius:9px;background:transparent;color:var(--ink);font:600 15px inherit;cursor:pointer}
-.tabs button[aria-selected=true]{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.15)}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
-label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
-input,select{width:100%;padding:11px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);font:inherit}
-label.chk{display:flex;align-items:center;gap:8px;font-weight:400;margin:8px 0 0}
-label.chk input{width:auto}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.go{width:100%;margin-top:16px;padding:13px;border:0;border-radius:10px;background:var(--acc);color:var(--on-acc);font:800 16px Archivo,system-ui,sans-serif;cursor:pointer}
-.load{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px;background:var(--card)}
-.load b{font-family:Archivo,system-ui,sans-serif}
-.meta{color:var(--mute);font-size:14px;margin:2px 0 8px}
-.tag{display:inline-block;padding:2px 9px;border-radius:99px;background:var(--acc);color:var(--on-acc);font-weight:600;font-size:13px}
-.offer{display:flex;gap:8px}.offer input{flex:1}
-.offer button,.ghost{padding:10px 14px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);font:600 14px inherit;cursor:pointer}
-.ok{color:var(--ok);font-weight:600;font-size:14px;margin-top:6px}
-.empty{color:var(--mute);text-align:center;padding:22px 0}
-.note{color:var(--mute);font-size:13px;margin-top:18px;text-align:center}
+:root{--bg:#0d2025;--panel:#142d33;--panel2:#193840;--line:#28474e;--muted:#9bb0b4;--yellow:#f2b705;--teal:#4cb9b0;--white:#edf5f4}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 75% -15%,#1b454c 0,transparent 42%),var(--bg);color:var(--white);font:14px/1.5 Arial,sans-serif}button,input,select{font:inherit}button{cursor:pointer}
+header{height:66px;padding:0 max(16px,calc((100vw - 1100px)/2));display:flex;align-items:center;justify-content:space-between;background:#0b1d22;border-bottom:1px solid #24434a;position:sticky;top:0;z-index:5}
+.brand{display:flex;align-items:center;gap:10px;font-size:21px;font-weight:800}.logo{width:39px;height:39px;background:var(--yellow);color:#173136;border-radius:12px;display:grid;place-items:center;font-size:22px}.brand em{color:var(--yellow);font-style:normal}.brand small{display:block;color:#91a9ad;font-size:9px;font-weight:500}.avatar{width:38px;height:38px;border:0;border-radius:50%;background:linear-gradient(135deg,#ffc15c,#f28a35);color:white;font-weight:bold}
+.wrap{max-width:1100px;margin:auto;padding:23px 17px 80px;display:grid;grid-template-columns:185px minmax(0,1fr);gap:22px}.side{padding-top:8px}.side-label,.eyebrow{font-size:10px;letter-spacing:1.3px;color:#6f969b;font-weight:bold}.side-label{padding:0 12px 12px}.nav{width:100%;display:flex;align-items:center;gap:11px;border:0;background:none;color:#a7babc;padding:12px;border-radius:11px;text-align:left;margin-bottom:4px;font-weight:600}.nav.active,.nav:hover{background:#193b42;color:white}.nav.active{box-shadow:inset 3px 0 var(--yellow)}.nav.active .ico{color:var(--yellow)}.ico{width:20px;text-align:center;font-size:17px}.tip{margin-top:24px;padding:14px;border:1px solid #2a5056;border-radius:14px;background:#153239;color:#9bb1b3;font-size:11px}.tip b{display:block;color:#e7f0ef;margin:6px 0}main{min-width:0}
+.hero{background:linear-gradient(110deg,#1b4148,#15363d 58%,#17444a);border:1px solid #2b555b;border-radius:22px;padding:29px;position:relative;overflow:hidden;min-height:245px}.hero:after{content:"🚚";position:absolute;right:7%;top:54px;font-size:110px;opacity:.2}.hero h1{font-size:clamp(27px,4vw,38px);line-height:1.18;letter-spacing:-1px;margin:14px 0 9px;position:relative;z-index:1}.hero h1 em{color:var(--yellow);font-style:normal}.hero p{color:#a6bec0;font-size:13px;position:relative;z-index:1}.actions{display:flex;gap:9px;margin-top:21px;position:relative;z-index:1;flex-wrap:wrap}
+.btn{border:0;border-radius:10px;padding:12px 16px;font-weight:bold;font-size:12px;display:inline-flex;align-items:center;justify-content:center;gap:7px}.yellow{background:var(--yellow);color:#172c30}.outline{background:#28545b;color:#e6f3f1;border:1px solid #427078}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0 28px}.stat{display:flex;align-items:center;gap:10px;padding:12px;background:#132a30;border:1px solid #23434a;border-radius:13px}.symbol{width:34px;height:34px;border-radius:10px;background:#1c4148;display:grid;place-items:center;color:var(--teal);font-size:17px}.stat b{display:block;font-size:17px}.stat small{display:block;color:#8fa8ab;font-size:9px}
+.heading{display:flex;justify-content:space-between;align-items:end;margin-bottom:13px}.heading h2{font-size:22px;margin:4px 0}.link{background:none;border:0;color:var(--yellow);font-weight:bold;font-size:11px}.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.load{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:15px}.load-top{display:flex;justify-content:space-between;align-items:center;color:#7fc7a4;font-size:10px;font-weight:bold}.heart{background:none;border:0;color:#91a6a8;font-size:20px}.heart.on{color:#ff8989}.route{display:flex;align-items:center;gap:9px;margin:16px 0}.place{min-width:60px}.place b{display:block;font-size:12px}.place small{color:#819b9e;font-size:9px}.dot{width:8px;height:8px;border:2px solid var(--teal);border-radius:50%;display:inline-block;margin-right:5px}.dot.end{border-color:var(--yellow)}.dash{height:1px;border-top:1px dashed #55777b;flex:1}.load h3{font-size:14px;margin:0 0 10px}.tags{display:flex;gap:9px;flex-wrap:wrap;color:#9ab0b2;font-size:9px}.bottom{display:flex;align-items:center;justify-content:space-between;border-top:1px solid #29454b;margin-top:13px;padding-top:12px;gap:8px}.bottom small{display:block;color:#86a0a2;font-size:9px}.bottom b{display:block;color:var(--yellow);font-size:12px;margin-top:3px}.mini{padding:9px 11px;font-size:10px}.details{border:0;background:none;color:#89a8aa;font-size:10px;padding:10px 0 0}
+.page-title{margin:7px 0 20px}.page-title h1{font-size:28px;margin:5px 0}.page-title p{color:#a6bec0;font-size:12px;margin:0}.filters{display:flex;gap:9px;margin-bottom:14px}.search,.select{height:43px;border:1px solid #2a4a50;background:var(--panel);border-radius:10px;padding:0 12px;color:#a7babc;display:flex;align-items:center;gap:8px}.search{flex:1}.search input{width:100%;border:0;outline:0;background:none;color:white}.select select{background:none;border:0;color:#eaf2f2;outline:0}
+.form{max-width:720px;background:var(--panel);border:1px solid #294950;border-radius:17px;padding:21px}.section{display:flex;align-items:center;gap:11px;margin:5px 0 14px}.section:not(:first-child){margin-top:22px}.num{width:28px;height:28px;border-radius:8px;background:#294e52;color:var(--yellow);display:grid;place-items:center;font-size:10px;font-weight:bold}.section b{display:block;font-size:12px}.section small{display:block;color:#819da0;font-size:10px}.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{display:flex;flex-direction:column;gap:6px;color:#b8c9c8;font-size:10px;font-weight:bold}.field input,.field select,.modal input{height:43px;width:100%;border:1px solid #34545a;border-radius:9px;background:#10262b;color:#eaf2f2;padding:0 11px;outline:0}.field input:focus,.field select:focus,.modal input:focus{border-color:#58aaa5}.field select option{background:#10262b}.check{display:flex;align-items:center;gap:8px;color:#a8bcbd;font-size:10px;margin-top:15px}.check input{accent-color:var(--yellow)}.submit{margin-top:18px;width:100%}.hint{font-size:10px;color:#86a0a2}.empty{text-align:center;padding:45px 15px;color:#91aaac}.empty b{display:block;color:#eaf2f2;margin:8px}.profile,.messages{max-width:700px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px}.profile-head{display:flex;align-items:center;gap:13px}.profile-avatar{width:55px;height:55px;border-radius:17px;background:linear-gradient(135deg,#ffc15c,#f28a35);display:grid;place-items:center;font-weight:bold}.profile-head h3{margin:0}.profile-head small{color:var(--muted)}.profile-numbers{display:flex;gap:40px;border-top:1px solid var(--line);margin-top:17px;padding-top:14px}.profile-numbers b{display:block;font-size:17px}.profile-numbers small{color:var(--muted);font-size:10px}.profile-links{max-width:700px;margin-top:12px;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}.profile-links button{width:100%;padding:14px;background:none;border:0;border-bottom:1px solid var(--line);color:#eaf2f2;text-align:left;display:flex;justify-content:space-between}.modal-bg{position:fixed;inset:0;background:#061316cc;z-index:20;display:grid;place-items:center;padding:16px}.modal{width:min(100%,410px);background:#17343a;border:1px solid #3b6266;border-radius:17px;padding:19px}.modal-head{display:flex;justify-content:space-between;align-items:center}.modal-head h3{margin:0}.close{background:none;border:0;color:white;font-size:22px}.modal label{display:block;color:#b8c9c8;font-size:11px;margin:15px 0}.modal input{margin-top:7px}.modal .btn{width:100%}.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#eaf5ee;color:#163a35;padding:11px 15px;border-radius:10px;z-index:30;font-weight:bold;font-size:11px;box-shadow:0 8px 30px #0006;max-width:90%;text-align:center}.mobile-nav{display:none}.foot{text-align:center;color:#58777b;font-size:9px;margin-top:22px}
+@media(max-width:820px){.wrap{grid-template-columns:1fr}.side{display:none}.hero:after{right:0}}
+@media(max-width:600px){header{height:60px;padding:0 13px}.wrap{padding:14px 12px 88px}.hero{padding:22px 18px;min-height:235px}.hero h1{font-size:28px}.hero:after{font-size:85px;right:-15px;top:105px;opacity:.15}.actions .btn{font-size:10px;padding:11px}.stats{gap:7px;margin:12px 0 24px}.stat{padding:10px 8px;gap:7px}.stat b{font-size:15px}.stat small{font-size:8px}.cards{grid-template-columns:1fr}.fields{grid-template-columns:1fr}.form{padding:16px}.filters{flex-direction:column}.mobile-nav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;bottom:0;left:0;right:0;background:#10272c;border-top:1px solid #2a474d;padding:7px 3px max(7px,env(safe-area-inset-bottom));z-index:10}.mobile-nav button{border:0;background:none;color:#779396;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:17px}.mobile-nav button.active{color:var(--yellow)}.mobile-nav small{font-size:8px}}
 </style>
 </head>
 <body>
-<main>
-<h1 class="route"><span>Farg‘ona</span><i></i><span>Toshkent</span></h1>
-<p class="sub">Yuk bor mijoz va bo‘sh mashina haydovchini shu yerda uchrashtiradi.</p>
-<div class="tabs" role="tablist">
-<button role="tab" id="t1" aria-selected="true">Yukim bor</button>
-<button role="tab" id="t2" aria-selected="false">Mashinam bor</button>
-</div>
-
-<section id="p1" class="panel">
-<label for="dir">Yo‘nalish</label>
-<select id="dir"><option>Farg‘ona → Toshkent</option><option>Toshkent → Farg‘ona</option></select>
-<label for="what">Nima yuk?</label>
-<input id="what" placeholder="Masalan: 40 ta quti">
-<div class="two">
-<div><label for="vol">Hajm</label><input id="vol" placeholder="3 m³ yoki 800 kg"></div>
-<div><label for="car">Mashina turi</label><select id="car"><option>Labo</option><option>Gazel</option><option>Isuzu</option><option>Fura</option></select></div>
-</div>
-<label for="price">Narx</label>
-<input id="price" inputmode="numeric" placeholder="Masalan: 500000 so‘m">
-<label class="chk"><input type="checkbox" id="neg"> Kelishiladi</label>
-<button class="go" id="send">Yukni e’lon qilish</button>
-<div id="done" class="ok" role="status"></div>
-</section>
-
-<section id="p2" class="panel" hidden>
-<label for="filter">Mening mashinam</label>
-<select id="filter"><option>Hammasi</option><option>Labo</option><option>Gazel</option><option>Isuzu</option><option>Fura</option></select>
-<div id="list"></div>
-</section>
-<p class="note">Bu demo: ma’lumotlar sahifa yopilguncha saqlanadi.</p>
-</main>
+<header><div class="brand"><div class="logo">↗</div><span>YukBor<em>.uz</em><small>Yuk va transport birjasi</small></span></div><button class="avatar" onclick="showPage('profile')">YU</button></header>
+<div class="wrap">
+<aside class="side"><div class="side-label">ASOSIY MENYU</div>
+<button class="nav active" data-page="home" onclick="showPage('home')"><span class="ico">⌂</span>Bosh sahifa</button>
+<button class="nav" data-page="loads" onclick="showPage('loads')"><span class="ico">⌕</span>Yuklarni topish</button>
+<button class="nav" data-page="post" onclick="showPage('post')"><span class="ico">＋</span>Yuk e’lon qilish</button>
+<button class="nav" data-page="messages" onclick="showPage('messages')"><span class="ico">▤</span>Xabarlar</button>
+<button class="nav" data-page="profile" onclick="showPage('profile')"><span class="ico">♙</span>Mening profilim</button>
+<div class="tip">🛡️<b>Ishonchli hamkorlik</b>Keyingi bosqichda telefon tasdiqlash va foydalanuvchi reytingi qo‘shiladi.</div></aside>
+<main id="main"></main></div>
+<nav class="mobile-nav"><button data-page="home" class="active" onclick="showPage('home')">⌂<small>Bosh sahifa</small></button><button data-page="loads" onclick="showPage('loads')">⌕<small>Yuklar</small></button><button data-page="post" onclick="showPage('post')">＋<small>E’lon</small></button><button data-page="messages" onclick="showPage('messages')">▤<small>Xabarlar</small></button><button data-page="profile" onclick="showPage('profile')">♙<small>Profil</small></button></nav>
+<div id="modal-root"></div><div id="toast-root"></div>
 <script>
-var loads=[
-{id:1,dir:"Farg‘ona → Toshkent",what:"Kartondan 60 quti",vol:"4 m³",car:"Gazel"},
-{id:2,dir:"Toshkent → Farg‘ona",what:"Mato rulonlari",vol:"700 kg",car:"Labo"},
-{id:3,dir:"Farg‘ona → Toshkent",what:"Qurilish materiali",vol:"6 tonna",car:"Isuzu"}];
-var offers={};
-var $=function(i){return document.getElementById(i)};
-function tab(n){
- $("p1").hidden=n!==1;$("p2").hidden=n!==2;
- $("t1").setAttribute("aria-selected",n===1);$("t2").setAttribute("aria-selected",n===2);
- if(n===2)render();
+const demoLoads=[
+{id:101,from:"Farg‘ona",to:"Toshkent",cargo:"Kartondan 60 quti",weight:"4 m³",vehicle:"Gazel",price:"850 000",date:"Bugun",phone:"+998 90 123 45 67"},
+{id:102,from:"Toshkent",to:"Farg‘ona",cargo:"Mato rulonlari",weight:"700 kg",vehicle:"Labo",price:"500 000",date:"Ertaga",phone:"+998 91 234 56 78"},
+{id:103,from:"Andijon",to:"Toshkent",cargo:"Maishiy texnika",weight:"2 tonna",vehicle:"Isuzu",price:"1 600 000",date:"20-dekabr",phone:"+998 93 345 67 89"},
+{id:104,from:"Qo‘qon",to:"Samarqand",cargo:"Qurilish materiallari",weight:"5 tonna",vehicle:"Isuzu",price:"2 100 000",date:"21-dekabr",phone:"+998 94 456 78 90"}];
+let loads;try{loads=JSON.parse(localStorage.getItem("yukbor_loads"))||demoLoads}catch(e){loads=demoLoads}
+let favorites;try{favorites=JSON.parse(localStorage.getItem("yukbor_favs"))||[]}catch(e){favorites=[]}
+let currentPage="home";const $=id=>document.getElementById(id);
+function safe(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function save(){try{localStorage.setItem("yukbor_loads",JSON.stringify(loads));localStorage.setItem("yukbor_favs",JSON.stringify(favorites))}catch(e){}}
+function toast(s){$("toast-root").innerHTML='<div class="toast">'+safe(s)+'</div>';setTimeout(()=>$("toast-root").innerHTML="",2500)}
+function showPage(p){currentPage=p;document.querySelectorAll("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===p));render()}
+function title(k,t,d){return `<div class="page-title"><div class="eyebrow">${k}</div><h1>${t}</h1><p>${d}</p></div>`}
+function card(l){let fav=favorites.includes(l.id);return `<article class="load"><div class="load-top">● Yangi e’lon <button class="heart ${fav?'on':''}" onclick="toggleFav(${l.id})">${fav?'♥':'♡'}</button></div><div class="route"><div class="place"><b><i class="dot"></i>${safe(l.from)}</b><small>Yuklash</small></div><div class="dash"></div><div class="place"><b><i class="dot end"></i>${safe(l.to)}</b><small>Yetkazish</small></div></div><h3>${safe(l.cargo)}</h3><div class="tags">📦 ${safe(l.weight)}　🚚 ${safe(l.vehicle)}　◷ ${safe(l.date)}</div><div class="bottom"><div><small>Taklif narxi</small><b>${l.price?safe(l.price)+' so‘m':'Kelishiladi'}</b></div><button class="btn yellow mini" onclick="openOffer(${l.id})">Taklif berish</button></div><button class="details" onclick="details(${l.id})">Batafsil ma’lumot →</button></article>`}
+function render(){let m=$("main");
+if(currentPage==="home")m.innerHTML=`<section class="hero"><div class="eyebrow">YUKBOR.UZ — TRANSPORT BIRJASI</div><h1>Yukingizga <em>mashina,</em><br>mashinangizga yuk toping.</h1><p>Yuk beruvchi va haydovchilar bir joyda uchrashadi.</p><div class="actions"><button class="btn yellow" onclick="showPage('post')">＋ Yuk e’lon qilish</button><button class="btn outline" onclick="showPage('loads')">🚚 Yuklarni ko‘rish</button></div></section><section class="stats"><div class="stat"><span class="symbol">▣</span><div><b>${loads.length}</b><small>Faol yuk e’lonlari</small></div></div><div class="stat"><span class="symbol">🚚</span><div><b>120+</b><small>Haydovchilar</small></div></div><div class="stat"><span class="symbol">⌖</span><div><b>14</b><small>Hududlar</small></div></div><div class="stat"><span class="symbol">★</span><div><b>4.9/5</b><small>Demo reyting</small></div></div></section><div class="heading"><div><div class="eyebrow">HOZIRGI TAKLIFLAR</div><h2>Yangi yuklar</h2></div><button class="link" onclick="showPage('loads')">Barchasini ko‘r →</button></div><div class="cards">${loads.slice(0,4).map(card).join("")}</div><div class="foot">YukBor.uz · Demo prototip</div>`;
+if(currentPage==="loads"){m.innerHTML=title("YUKLAR BOZORI","Mos yukni toping","Yo‘nalish, yuk turi yoki mashina bo‘yicha qidiring.")+`<div class="filters"><div class="search">⌕ <input id="q" placeholder="Farg‘ona, karton, Gazel..." oninput="filterLoads()"></div><div class="select">⚙ <select id="vf" onchange="filterLoads()"><option>Barchasi</option><option>Labo</option><option>Gazel</option><option>Isuzu</option><option>Fura</option></select></div></div><div id="results" class="cards"></div>`;filterLoads()}
+if(currentPage==="post")m.innerHTML=title("YANGI E’LON","Yukingizni joylashtiring","Ma’lumotlarni kiriting — mos haydovchilar siz bilan bog‘lanadi.")+`<form class="form" onsubmit="createLoad(event)"><div class="section"><span class="num">01</span><div><b>Yo‘nalish</b><small>Yuk qayerdan qayerga boradi?</small></div></div><div class="fields"><label class="field">Qayerdan<select id="from">${opts(["Farg‘ona","Toshkent","Andijon","Namangan","Qo‘qon","Samarqand","Buxoro","Nukus"],"Farg‘ona")}</select></label><label class="field">Qayerga<select id="to">${opts(["Toshkent","Farg‘ona","Andijon","Namangan","Qo‘qon","Samarqand","Buxoro","Nukus"],"Toshkent")}</select></label></div><div class="section"><span class="num">02</span><div><b>Yuk ma’lumotlari</b><small>Yuk haqida aniqroq yozing</small></div></div><div class="fields"><label class="field">Yuk nomi<input id="cargo" required placeholder="Masalan: 40 quti sumka"></label><label class="field">Og‘irligi yoki hajmi<input id="weight" required placeholder="800 kg yoki 3 m³"></label><label class="field">Mashina turi<select id="vehicle">${opts(["Labo","Gazel","Isuzu","Fura"],"Gazel")}</select></label><label class="field">Yuklash sanasi<select id="date">${opts(["Bugun","Ertaga","20-dekabr","21-dekabr"],"Bugun")}</select></label></div><div class="section"><span class="num">03</span><div><b>Narx va aloqa</b><small>Haydovchi siz bilan bog‘lanishi uchun</small></div></div><div class="fields"><label class="field">Narx (so‘m)<input id="price" inputmode="numeric" placeholder="Masalan: 800000"></label><label class="field">Telefon raqam<input id="phone" required type="tel" placeholder="+998 90 123 45 67"></label></div><label class="check"><input type="checkbox" id="neg" checked onchange="$('price').disabled=this.checked"> Narx kelishiladi</label><button class="btn yellow submit" type="submit">＋ E’lonni joylashtirish</button><p class="hint">Demo: e’lonlar hozircha shu brauzerda saqlanadi.</p></form>`;
+if(currentPage==="messages")m.innerHTML=title("ALOQA MARKAZI","Xabarlar","Haydovchilar va yuk beruvchilar bilan yozishmalar.")+`<div class="messages empty"><div style="font-size:32px">▤</div><b>Hali xabarlar yo‘q</b><p>Haqiqiy chat va bildirishnomalar server ulanganidan keyin ishlaydi.</p><button class="btn yellow" onclick="showPage('loads')">Yuklarni ko‘rish →</button></div>`;
+if(currentPage==="profile")m.innerHTML=title("SHAXSIY KABINET","Mening profilim","Bitta profil orqali yuk beruvchi ham, haydovchi ham bo‘ling.")+`<div class="profile"><div class="profile-head"><div class="profile-avatar">YU</div><div><h3>YukBor foydalanuvchisi</h3><small>Demo profil · Telegram integratsiyasi keyingi bosqichda</small></div></div><div class="profile-numbers"><div><b>${loads.length}</b><small>Yuk e’lonlari</small></div><div><b>${favorites.length}</b><small>Sevimlilar</small></div><div><b>—</b><small>Reyting</small></div></div></div><div class="profile-links"><button onclick="showPage('loads')">▣　Yuklarni ko‘rish <span>→</span></button><button onclick="showFavorites()">♥　Sevimlilar <span>→</span></button><button onclick="toast('Sozlamalar keyingi bosqichda qo‘shiladi')">⚙　Sozlamalar <span>→</span></button><button onclick="toast('Yordam bo‘limi keyingi bosqichda')">?　Yordam markazi <span>→</span></button></div>`;
 }
-$("t1").onclick=function(){tab(1)};$("t2").onclick=function(){tab(2)};
-$("send").onclick=function(){
- var w=$("what").value.trim(),v=$("vol").value.trim();
- if(!w||!v){$("done").textContent="Yuk nomi va hajmini yozing.";return}
- var p=$("neg").checked?"":$("price").value.trim();
- if(!$("neg").checked&&!p){$("done").textContent="Narxni yozing yoki “Kelishiladi”ni belgilang.";return}
- loads.unshift({id:Date.now(),dir:$("dir").value,what:w,vol:v,car:$("car").value,price:p});
- $("what").value="";$("vol").value="";$("price").value="";$("neg").checked=false;$("price").disabled=false;
- $("done").textContent="Yuk e’lon qilindi. Haydovchilar narx yuboradi.";
-};
-$("neg").onchange=function(){$("price").disabled=$("neg").checked;if($("neg").checked)$("price").value=""};
-$("filter").onchange=render;
-function render(){
- var f=$("filter").value,h="";
- loads.filter(function(l){return f==="Hammasi"||l.car===f}).forEach(function(l){
-  h+='<div class="load"><b>'+l.dir+'</b> <span class="tag">'+l.car+'</span>'
-   +'<div class="meta"></div>'
-   +(offers[l.id]?'<div class="ok">Taklifingiz yuborildi: '+offers[l.id]+' so‘m</div>'
-   :'<div class="offer"><input inputmode="numeric" placeholder="Narx, so‘m" aria-label="Narx"><button data-id="'+l.id+'">Taklif berish</button></div>')
-   +'</div>';
- });
- $("list").innerHTML=h||'<div class="empty">Bu mashina turi uchun yuk yo‘q.</div>';
- var m=$("list").querySelectorAll(".meta"),k=0;
- loads.filter(function(l){return f==="Hammasi"||l.car===f}).forEach(function(l){m[k++].textContent=l.what+" · "+l.vol+" · "+(l.price?l.price+" so‘m":"Narx kelishiladi")});
- $("list").querySelectorAll("button[data-id]").forEach(function(b){
-  b.onclick=function(){
-   var v=b.previousElementSibling.value.trim();
-   if(!v)return;offers[b.getAttribute("data-id")]=v;render();
-  };
- });
-}
+function opts(a,s){return a.map(x=>`<option ${x===s?'selected':''}>${x}</option>`).join("")}
+function filterLoads(){let q=($("q")?.value||"").toLowerCase(),v=$("vf")?.value||"Barchasi";let a=loads.filter(l=>(`${l.from} ${l.to} ${l.cargo} ${l.vehicle}`).toLowerCase().includes(q)&&(v==="Barchasi"||l.vehicle===v));$("results").innerHTML=a.length?a.map(card).join(""):`<div class="empty">Mos yuk topilmadi. Qidiruvni o‘zgartiring.</div>`}
+function createLoad(e){e.preventDefault();let neg=$("neg").checked;let l={id:Date.now(),from:$("from").value,to:$("to").value,cargo:$("cargo").value.trim(),weight:$("weight").value.trim(),vehicle:$("vehicle").value,date:$("date").value,price:neg?"":$("price").value.trim(),phone:$("phone").value.trim()};if(!l.cargo||!l.weight||!l.phone||(!neg&&!l.price)){toast("Barcha majburiy maydonlarni to‘ldiring");return}loads.unshift(l);save();showPage("loads");toast("Yuk e’loningiz qo‘shildi!")}
+function toggleFav(id){favorites=favorites.includes(id)?favorites.filter(x=>x!==id):[...favorites,id];save();render()}
+function showFavorites(){showPage("loads");let a=loads.filter(l=>favorites.includes(l.id));$("results").innerHTML=a.length?a.map(card).join(""):`<div class="empty">Sevimlilar hozircha bo‘sh.</div>`}
+function openOffer(id){let l=loads.find(x=>x.id===id);$("modal-root").innerHTML=`<div class="modal-bg" onclick="closeModal(event)"><div class="modal" onclick="event.stopPropagation()"><div class="modal-head"><h3>Narx taklif qilish</h3><button class="close" onclick="$('modal-root').innerHTML=''">×</button></div><p class="hint">${safe(l.from)} → ${safe(l.to)} · ${safe(l.cargo)}</p><label>Taklif narxingiz (so‘m)<input id="offerPrice" inputmode="numeric" placeholder="Masalan: 750000"></label><button class="btn yellow" onclick="sendOffer(${id})">Taklifni yuborish</button></div></div>`}
+function sendOffer(id){let p=$("offerPrice").value.trim();if(!p){toast("Taklif narxini kiriting");return}$("modal-root").innerHTML="";toast("Demo taklif kiritildi: "+p+" so‘m")}
+function details(id){let l=loads.find(x=>x.id===id);$("modal-root").innerHTML=`<div class="modal-bg" onclick="closeModal(event)"><div class="modal" onclick="event.stopPropagation()"><div class="modal-head"><h3>Yuk tafsilotlari</h3><button class="close" onclick="$('modal-root').innerHTML=''">×</button></div><h3>${safe(l.from)} → ${safe(l.to)}</h3><p>${safe(l.cargo)}</p><p class="hint">Hajm: ${safe(l.weight)}<br>Mashina: ${safe(l.vehicle)}<br>Narx: ${l.price?safe(l.price)+' so‘m':'Kelishiladi'}<br>Sana: ${safe(l.date)}<br>Telefon: ${safe(l.phone)}</p><button class="btn yellow" onclick="openOffer(${id})">Narx taklif qilish</button></div></div>`}
+function closeModal(e){if(e.target.classList.contains("modal-bg"))$("modal-root").innerHTML=""}
+render();
 </script>
 </body>
 </html>
