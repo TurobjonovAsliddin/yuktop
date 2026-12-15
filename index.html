@@ -26,6 +26,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
 label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
 input,select{width:100%;padding:11px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);font:inherit}
+label.chk{display:flex;align-items:center;gap:8px;font-weight:400;margin:8px 0 0}
+label.chk input{width:auto}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .go{width:100%;margin-top:16px;padding:13px;border:0;border-radius:10px;background:var(--acc);color:var(--on-acc);font:800 16px Archivo,system-ui,sans-serif;cursor:pointer}
 .load{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px;background:var(--card)}
@@ -57,6 +59,9 @@ input,select{width:100%;padding:11px;border:1px solid var(--line);border-radius:
 <div><label for="vol">Hajm</label><input id="vol" placeholder="3 m³ yoki 800 kg"></div>
 <div><label for="car">Mashina turi</label><select id="car"><option>Labo</option><option>Gazel</option><option>Isuzu</option><option>Fura</option></select></div>
 </div>
+<label for="price">Narx</label>
+<input id="price" inputmode="numeric" placeholder="Masalan: 500000 so‘m">
+<label class="chk"><input type="checkbox" id="neg"> Kelishiladi</label>
 <button class="go" id="send">Yukni e’lon qilish</button>
 <div id="done" class="ok" role="status"></div>
 </section>
@@ -84,10 +89,13 @@ $("t1").onclick=function(){tab(1)};$("t2").onclick=function(){tab(2)};
 $("send").onclick=function(){
  var w=$("what").value.trim(),v=$("vol").value.trim();
  if(!w||!v){$("done").textContent="Yuk nomi va hajmini yozing.";return}
- loads.unshift({id:Date.now(),dir:$("dir").value,what:w,vol:v,car:$("car").value});
- $("what").value="";$("vol").value="";
+ var p=$("neg").checked?"":$("price").value.trim();
+ if(!$("neg").checked&&!p){$("done").textContent="Narxni yozing yoki “Kelishiladi”ni belgilang.";return}
+ loads.unshift({id:Date.now(),dir:$("dir").value,what:w,vol:v,car:$("car").value,price:p});
+ $("what").value="";$("vol").value="";$("price").value="";$("neg").checked=false;$("price").disabled=false;
  $("done").textContent="Yuk e’lon qilindi. Haydovchilar narx yuboradi.";
 };
+$("neg").onchange=function(){$("price").disabled=$("neg").checked;if($("neg").checked)$("price").value=""};
 $("filter").onchange=render;
 function render(){
  var f=$("filter").value,h="";
@@ -100,7 +108,7 @@ function render(){
  });
  $("list").innerHTML=h||'<div class="empty">Bu mashina turi uchun yuk yo‘q.</div>';
  var m=$("list").querySelectorAll(".meta"),k=0;
- loads.filter(function(l){return f==="Hammasi"||l.car===f}).forEach(function(l){m[k++].textContent=l.what+" · "+l.vol});
+ loads.filter(function(l){return f==="Hammasi"||l.car===f}).forEach(function(l){m[k++].textContent=l.what+" · "+l.vol+" · "+(l.price?l.price+" so‘m":"Narx kelishiladi")});
  $("list").querySelectorAll("button[data-id]").forEach(function(b){
   b.onclick=function(){
    var v=b.previousElementSibling.value.trim();
