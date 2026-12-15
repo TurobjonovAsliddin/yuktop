@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<title>YukTop — yuk va mashina topish</title>
+<meta name="claude:search" content="Yuk tashish uchun demo mini ilova. Mijoz yukining manzili, hajmi va kerakli mashina turini yozadi, haydovchi esa mos yuklarni ko‘rib narx taklif qiladi. Telegram mini app ko‘rinishidagi yuk birjasi, Farg‘ona–Toshkent yo‘nalishi.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef1f3;--card:#fff;--ink:#1c2329;--mute:#5c6770;--line:#d5dbe0;--acc:#f2b705;--on-acc:#1c2329;--ok:#1d7a4a;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12171b;--card:#1c2329;--ink:#eef1f3;--mute:#9aa6af;--line:#2d373f;--ok:#4cc88a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#12171b;--card:#1c2329;--ink:#eef1f3;--mute:#9aa6af;--line:#2d373f;--ok:#4cc88a;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:520px;margin:0 auto;padding:16px}
+h1,h2{font-family:Archivo,system-ui,sans-serif;margin:0}
+.route{display:flex;align-items:center;gap:8px;font:800 22px Archivo,system-ui,sans-serif}
+.route i{flex:1;height:0;border-top:3px dashed var(--acc);position:relative}
+.route i::after{content:"";position:absolute;right:-2px;top:-8px;width:13px;height:13px;border-radius:50%;background:var(--acc)}
+.sub{color:var(--mute);margin:4px 0 14px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--line);padding:4px;border-radius:12px;margin-bottom:14px}
+.tabs button{border:0;padding:11px;border-radius:9px;background:transparent;color:var(--ink);font:600 15px inherit;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
+input,select{width:100%;padding:11px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);font:inherit}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.go{width:100%;margin-top:16px;padding:13px;border:0;border-radius:10px;background:var(--acc);color:var(--on-acc);font:800 16px Archivo,system-ui,sans-serif;cursor:pointer}
+.load{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px;background:var(--card)}
+.load b{font-family:Archivo,system-ui,sans-serif}
+.meta{color:var(--mute);font-size:14px;margin:2px 0 8px}
+.tag{display:inline-block;padding:2px 9px;border-radius:99px;background:var(--acc);color:var(--on-acc);font-weight:600;font-size:13px}
+.offer{display:flex;gap:8px}.offer input{flex:1}
+.offer button,.ghost{padding:10px 14px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);font:600 14px inherit;cursor:pointer}
+.ok{color:var(--ok);font-weight:600;font-size:14px;margin-top:6px}
+.empty{color:var(--mute);text-align:center;padding:22px 0}
+.note{color:var(--mute);font-size:13px;margin-top:18px;text-align:center}
+</style>
+</head>
+<body>
+<main>
+<h1 class="route"><span>Farg‘ona</span><i></i><span>Toshkent</span></h1>
+<p class="sub">Yuk bor mijoz va bo‘sh mashina haydovchini shu yerda uchrashtiradi.</p>
+<div class="tabs" role="tablist">
+<button role="tab" id="t1" aria-selected="true">Yukim bor</button>
+<button role="tab" id="t2" aria-selected="false">Mashinam bor</button>
+</div>
+
+<section id="p1" class="panel">
+<label for="dir">Yo‘nalish</label>
+<select id="dir"><option>Farg‘ona → Toshkent</option><option>Toshkent → Farg‘ona</option></select>
+<label for="what">Nima yuk?</label>
+<input id="what" placeholder="Masalan: 40 quti sumka">
+<div class="two">
+<div><label for="vol">Hajm</label><input id="vol" placeholder="3 m³ yoki 800 kg"></div>
+<div><label for="car">Mashina turi</label><select id="car"><option>Labo</option><option>Gazel</option><option>Isuzu</option><option>Fura</option></select></div>
+</div>
+<button class="go" id="send">Yukni e’lon qilish</button>
+<div id="done" class="ok" role="status"></div>
+</section>
+
+<section id="p2" class="panel" hidden>
+<label for="filter">Mening mashinam</label>
+<select id="filter"><option>Hammasi</option><option>Labo</option><option>Gazel</option><option>Isuzu</option><option>Fura</option></select>
+<div id="list"></div>
+</section>
+<p class="note">Bu demo: ma’lumotlar sahifa yopilguncha saqlanadi.</p>
+</main>
+<script>
+var loads=[
+{id:1,dir:"Farg‘ona → Toshkent",what:"Kartondan 60 quti",vol:"4 m³",car:"Gazel"},
+{id:2,dir:"Toshkent → Farg‘ona",what:"Mato rulonlari",vol:"700 kg",car:"Labo"},
+{id:3,dir:"Farg‘ona → Toshkent",what:"Qurilish materiali",vol:"6 tonna",car:"Isuzu"}];
+var offers={};
+var $=function(i){return document.getElementById(i)};
+function tab(n){
+ $("p1").hidden=n!==1;$("p2").hidden=n!==2;
+ $("t1").setAttribute("aria-selected",n===1);$("t2").setAttribute("aria-selected",n===2);
+ if(n===2)render();
+}
+$("t1").onclick=function(){tab(1)};$("t2").onclick=function(){tab(2)};
+$("send").onclick=function(){
+ var w=$("what").value.trim(),v=$("vol").value.trim();
+ if(!w||!v){$("done").textContent="Yuk nomi va hajmini yozing.";return}
+ loads.unshift({id:Date.now(),dir:$("dir").value,what:w,vol:v,car:$("car").value});
+ $("what").value="";$("vol").value="";
+ $("done").textContent="Yuk e’lon qilindi. Haydovchilar narx yuboradi.";
+};
+$("filter").onchange=render;
+function render(){
+ var f=$("filter").value,h="";
+ loads.filter(function(l){return f==="Hammasi"||l.car===f}).forEach(function(l){
+  h+='<div class="load"><b>'+l.dir+'</b> <span class="tag">'+l.car+'</span>'
+   +'<div class="meta"></div>'
+   +(offers[l.id]?'<div class="ok">Taklifingiz yuborildi: '+offers[l.id]+' so‘m</div>'
+   :'<div class="offer"><input inputmode="numeric" placeholder="Narx, so‘m" aria-label="Narx"><button data-id="'+l.id+'">Taklif berish</button></div>')
+   +'</div>';
+ });
+ $("list").innerHTML=h||'<div class="empty">Bu mashina turi uchun yuk yo‘q.</div>';
+ var m=$("list").querySelectorAll(".meta"),k=0;
+ loads.filter(function(l){return f==="Hammasi"||l.car===f}).forEach(function(l){m[k++].textContent=l.what+" · "+l.vol});
+ $("list").querySelectorAll("button[data-id]").forEach(function(b){
+  b.onclick=function(){
+   var v=b.previousElementSibling.value.trim();
+   if(!v)return;offers[b.getAttribute("data-id")]=v;render();
+  };
+ });
+}
+</script>
+</body>
+</html>
