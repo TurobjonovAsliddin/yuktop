@@ -66,5 +66,39 @@ function details(id){let l=loads.find(x=>x.id===id);$("modal-root").innerHTML=`<
 function closeModal(e){if(e.target.classList.contains("modal-bg"))$("modal-root").innerHTML=""}
 render();
 </script>
+
+  
+<!-- SUPABASE CONNECTION -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+const SUPABASE_URL = 
+  'https://bzmeiipuzlhzibynuedo.supabase.co';
+
+const SUPABASE_KEY =
+  'sb_publishable_Gn0WI-7IdDYH7pYxq7T1wg_LwM6Bgon';
+
+const supabaseClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+// Ulanishni tekshirish
+async function checkSupabase() {
+  const { data, error } = await supabaseClient
+    .from('offers')
+    .select('*')
+    .limit(5);
+
+  if (error) {
+    console.error('Supabase xatosi:', error.message);
+  } else {
+    console.log('YUKBOR bazaga ulandi!', data);
+  }
+}
+
+checkSupabase();
+</script>
+
 </body>
 </html>
