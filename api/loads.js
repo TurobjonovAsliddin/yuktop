@@ -103,6 +103,7 @@ module.exports = async (req, res) => {
       to_city: String(body.to_city),
       cargo_name: String(body.cargo_name),
       vehicle_type: body.vehicle_type || null,
+      phone: String(body.phone || ""),
       description: body.description || null,
       status: "open"
     };
