@@ -58,8 +58,79 @@ if(currentPage==="profile")m.innerHTML=title("SHAXSIY KABINET","Mening profilim"
 }
 function opts(a,s){return a.map(x=>`<option ${x===s?'selected':''}>${x}</option>`).join("")}
 function filterLoads(){let q=($("q")?.value||"").toLowerCase(),v=$("vf")?.value||"Barchasi";let a=loads.filter(l=>(`${l.from} ${l.to} ${l.cargo} ${l.vehicle}`).toLowerCase().includes(q)&&(v==="Barchasi"||l.vehicle===v));$("results").innerHTML=a.length?a.map(card).join(""):`<div class="empty">Mos yuk topilmadi. Qidiruvni o‘zgartiring.</div>`}
-function createLoad(e){e.preventDefault();let neg=$("neg").checked;let l={id:Date.now(),from:$("from").value,to:$("to").value,cargo:$("cargo").value.trim(),weight:$("weight").value.trim(),vehicle:$("vehicle").value,date:$("date").value,price:neg?"":$("price").value.trim(),phone:$("phone").value.trim()};if(!l.cargo||!l.weight||!l.phone||(!neg&&!l.price)){toast("Barcha majburiy maydonlarni to‘ldiring");return}loads.unshift(l);save();showPage("loads");toast("Yuk e’loningiz qo‘shildi!")}
-function toggleFav(id){favorites=favorites.includes(id)?favorites.filter(x=>x!==id):[...favorites,id];save();render()}
+
+async function createLoad(e) {
+  e.preventDefault();
+
+  const neg = $("neg").checked;
+
+  const l = {
+    from: $("from").value.trim(),
+    to: $("to").value.trim(),
+    cargo: $("cargo").value.trim(),
+    weight: $("weight").value.trim(),
+    vehicle: $("vehicle").value,
+    date: $("date").value,
+    price: neg ? "" : $("price").value.trim(),
+    phone: $("phone").value.trim()
+  };
+
+  if (!l.cargo || !l.weight || !l.phone || (!neg && !l.price)) {
+    toast("Barcha majburiy maydonlarni to‘ldiring");
+    return;
+  }
+
+  const initData = window.Telegram?.WebApp?.initData;
+
+  if (!initData) {
+    toast("Ilovani Telegram ichidan oching");
+    return;
+  }
+
+  const priceNumber = Number(l.price.replace(/[^\d.]/g, ""));
+
+  if (!neg && (!Number.isFinite(priceNumber) || priceNumber <= 0)) {
+    toast("Narxni to‘g‘ri kiriting");
+    return;
+  }
+
+  try {
+    const response = await fetch("/api/loads", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-telegram-init-data": initData
+      },
+      body: JSON.stringify({
+        from_city: l.from,
+        to_city: l.to,
+        cargo_name: l.cargo,
+        vehicle_type: l.vehicle,
+        description: `Vazn: ${l.weight}; Sana: ${l.date}`,
+        phone: l.phone,
+        price: neg ? undefined : priceNumber,
+        negotiable: neg
+      })
+    });
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.error || "E’lonni saqlashda xatolik");
+    }
+
+    l.id = result.load.id;
+    loads.unshift(l);
+    save();
+    showPage("loads");
+    toast("Yuk e’loningiz bazaga saqlandi!");
+
+  } catch (error) {
+    console.error(error);
+    toast(error.message || "Internet yoki serverda xatolik");
+  }
+}
+
 function showFavorites(){showPage("loads");let a=loads.filter(l=>favorites.includes(l.id));$("results").innerHTML=a.length?a.map(card).join(""):`<div class="empty">Sevimlilar hozircha bo‘sh.</div>`}
 function openOffer(id){let l=loads.find(x=>x.id===id);$("modal-root").innerHTML=`<div class="modal-bg" onclick="closeModal(event)"><div class="modal" onclick="event.stopPropagation()"><div class="modal-head"><h3>Narx taklif qilish</h3><button class="close" onclick="$('modal-root').innerHTML=''">×</button></div><p class="hint">${safe(l.from)} → ${safe(l.to)} · ${safe(l.cargo)}</p><label>Taklif narxingiz (so‘m)<input id="offerPrice" inputmode="numeric" placeholder="Masalan: 750000"></label><button class="btn yellow" onclick="sendOffer(${id})">Taklifni yuborish</button></div></div>`}
 function sendOffer(id){let p=$("offerPrice").value.trim();if(!p){toast("Taklif narxini kiriting");return}$("modal-root").innerHTML="";toast("Demo taklif kiritildi: "+p+" so‘m")}
