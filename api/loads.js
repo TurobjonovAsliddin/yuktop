@@ -1,50 +1,60 @@
+const { verifyTelegram } = require("../lib/telegram");
+const { db, findProfile, getOrCreateProfile, UUID_RE } = require("../lib/db");
 
-const crypto = require("crypto");
-
-function verifyTelegram(initData) {
-  if (!initData) return null;
-
-  const params = new URLSearchParams(initData);
-  const hash = params.get("hash");
-  if (!hash) return null;
-
-  const authDate = Number(params.get("auth_date"));
-  if (!authDate || Date.now() / 1000 - authDate > 86400) return null;
-
-  const dataCheckString = [...params.entries()]
-    .filter(([key]) => key !== "hash" && key !== "signature")
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([key, value]) => `${key}=${value}`)
-    .join("\n");
-
-  const secretKey = crypto
-    .createHmac("sha256", "WebAppData")
-    .update(process.env.TELEGRAM_BOT_TOKEN)
-    .digest();
-
-  const calculatedHash = crypto
-    .createHmac("sha256", secretKey)
-    .update(dataCheckString)
-    .digest("hex");
-
-  if (hash.length !== calculatedHash.length) return null;
-
-  if (!crypto.timingSafeEqual(
-    Buffer.from(hash, "hex"),
-    Buffer.from(calculatedHash, "hex")
-  )) return null;
-
-  try {
-    return JSON.parse(params.get("user") || "{}");
-  } catch {
-    return null;
+function parseBody(req) {
+  if (typeof req.body === "string") {
+    try {
+      return JSON.parse(req.body);
+    } catch {
+      return {};
+    }
   }
+  return req.body || {};
+}
+
+function clean(v, max = 200) {
+  return String(v ?? "").trim().slice(0, max);
+}
+
+function readLoadFields(b) {
+  const negotiable = b.negotiable === true || b.negotiable === "true";
+  const rawPrice = b.price === undefined || b.price === null || b.price === ""
+    ? null
+    : Number(b.price);
+  const price = negotiable ? null : rawPrice;
+
+  return {
+    from_city: clean(b.from_city, 80),
+    to_city: clean(b.to_city, 80),
+    cargo_name: clean(b.cargo_name, 120),
+    vehicle_type: clean(b.vehicle_type, 40) || "Gazel",
+    load_date: clean(b.load_date, 10),
+    phone: clean(b.phone, 40),
+    cargo_weight: clean(b.cargo_weight, 40) || null,
+    cargo_volume: clean(b.cargo_volume, 40) || null,
+    description: clean(b.description, 1000) || null,
+    negotiable,
+    price
+  };
+}
+
+function validateLoadFields(f) {
+  if (!f.from_city || !f.to_city || !f.cargo_name) {
+    return "Qayerdan, qayerga va yuk nomini kiriting";
+  }
+  if (!f.phone) return "Telefon raqamni kiriting";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(f.load_date)) return "Yuklash sanasini tanlang";
+  if (!f.negotiable && (!Number.isFinite(f.price) || f.price <= 0)) {
+    return "Narxni to‘g‘ri kiriting";
+  }
+  if (f.price !== null) f.price = Math.round(f.price);
+  return null;
 }
 
 module.exports = async (req, res) => {
   res.setHeader("Content-Type", "application/json");
 
-  if (req.method !== "GET" && req.method !== "POST") {
+  if (!["GET", "POST", "PATCH"].includes(req.method)) {
     return res.status(405).json({ error: "Method not allowed" });
   }
 
@@ -56,101 +66,121 @@ module.exports = async (req, res) => {
     });
   }
 
-  const supabaseUrl = process.env.SUPABASE_URL;
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-
-  if (!supabaseUrl || !serviceKey || !process.env.TELEGRAM_BOT_TOKEN) {
-    return res.status(500).json({
-      error: "Server sozlamalari to‘liq emas"
-    });
-  }
-
-  const headers = {
-    apikey: serviceKey,
-    Authorization: `Bearer ${serviceKey}`,
-    "Content-Type": "application/json"
-  };
-
   try {
     if (req.method === "GET") {
-      const response = await fetch(
-        `${supabaseUrl}/rest/v1/loads?select=*&order=created_at.desc`,
-        { headers }
+      const scope = req.query?.scope;
+      const profile = await findProfile(user);
+
+      if (scope === "mine") {
+        if (!profile) {
+          return res.status(200).json({ success: true, loads: [] });
+        }
+        const rows = await db(
+          `loads?owner_id=eq.${profile.id}&select=*&order=created_at.desc`
+        );
+        return res.status(200).json({
+          success: true,
+          loads: rows.map(r => ({ ...r, mine: true }))
+        });
+      }
+
+      const rows = await db(
+        "loads?status=eq.open&select=*&order=created_at.desc&limit=200"
       );
 
-      const data = await response.json();
+      // Telefon raqami boshqa foydalanuvchilarga ko'rsatilmaydi
+      const loads = rows.map(r => {
+        const { phone, ...rest } = r;
+        return { ...rest, mine: !!(profile && r.owner_id === profile.id) };
+      });
 
-      if (!response.ok) {
-        return res.status(500).json({ error: data.message || "Bazadan o‘qishda xato" });
+      return res.status(200).json({ success: true, loads });
+    }
+
+    if (req.method === "POST") {
+      const fields = readLoadFields(parseBody(req));
+      const error = validateLoadFields(fields);
+      if (error) return res.status(400).json({ error });
+
+      const profile = await getOrCreateProfile(user);
+      if (!profile) {
+        return res.status(500).json({ error: "Profil yaratilmadi" });
       }
 
-      return res.status(200).json({ success: true, loads: data });
-    }
-
-    const body = typeof req.body === "string"
-      ? JSON.parse(req.body)
-      : req.body || {};
-
-    if (!body.from_city || !body.to_city || !body.cargo_name) {
-      return res.status(400).json({
-        error: "Qayerdan, qayerga va yuk nomini kiriting"
-      });
-    }
-
-    const newLoad = {
-      owner_id: String(user.id),
-      from_city: String(body.from_city),
-      to_city: String(body.to_city),
-      cargo_name: String(body.cargo_name),
-      vehicle_type: body.vehicle_type || null,
-      phone: String(body.phone || ""),
-      description: body.description || null,
-      status: "open"
-    };
-
-    if (body.cargo_weight !== undefined && body.cargo_weight !== "") {
-      newLoad.cargo_weight = Number(body.cargo_weight);
-    }
-
-    if (body.cargo_volume !== undefined && body.cargo_volume !== "") {
-      newLoad.cargo_volume = Number(body.cargo_volume);
-    }
-
-    if (body.price !== undefined && body.price !== "") {
-      newLoad.price = Number(body.price);
-    }
-
-    if (body.negotiable !== undefined) {
-      newLoad.negotiable = Boolean(body.negotiable);
-    }
-
-    const response = await fetch(
-      `${supabaseUrl}/rest/v1/loads`,
-      {
+      const rows = await db("loads", {
         method: "POST",
-        headers: {
-          ...headers,
-          Prefer: "return=representation"
-        },
-        body: JSON.stringify(newLoad)
-      }
-    );
+        headers: { Prefer: "return=representation" },
+        body: JSON.stringify({
+          owner_id: profile.id,
+          ...fields,
+          status: "open"
+        })
+      });
 
-    const data = await response.json();
-
-    if (!response.ok) {
-      return res.status(500).json({
-        error: data.message || "E’lonni saqlashda xato"
+      return res.status(201).json({
+        success: true,
+        load: { ...rows[0], mine: true }
       });
     }
 
-    return res.status(201).json({
+    // PATCH: tahrirlash yoki yopish
+    const body = parseBody(req);
+    const id = clean(body.id, 64);
+    if (!UUID_RE.test(id)) {
+      return res.status(400).json({ error: "E’lon ID noto‘g‘ri" });
+    }
+
+    const existingRows = await db(`loads?id=eq.${id}&select=*&limit=1`);
+    const load = existingRows && existingRows[0];
+    if (!load) {
+      return res.status(404).json({ error: "E’lon topilmadi" });
+    }
+
+    const profile = await getOrCreateProfile(user);
+    if (!profile || load.owner_id !== profile.id) {
+      return res.status(403).json({ error: "Bu e’lon sizga tegishli emas" });
+    }
+
+    let update;
+
+    if (body.action === "close") {
+      if (!["open", "in_progress"].includes(load.status)) {
+        return res.status(400).json({ error: "Bu e’lon allaqachon yopilgan" });
+      }
+      update = {
+        status: "cancelled",
+        updated_at: new Date().toISOString()
+      };
+    } else {
+      if (load.status !== "open") {
+        return res.status(400).json({ error: "Faqat ochiq e’lonni tahrirlash mumkin" });
+      }
+      const fields = readLoadFields(body);
+      const error = validateLoadFields(fields);
+      if (error) return res.status(400).json({ error });
+      update = {
+        ...fields,
+        updated_at: new Date().toISOString()
+      };
+    }
+
+    const rows = await db(`loads?id=eq.${id}`, {
+      method: "PATCH",
+      headers: { Prefer: "return=representation" },
+      body: JSON.stringify(update)
+    });
+
+    return res.status(200).json({
       success: true,
-      load: data[0]
+      load: { ...rows[0], mine: true }
     });
 
   } catch (error) {
-    return res.status(500).json({ error: "Serverda xatolik yuz berdi" });
+    console.error("loads API xatosi:", error.message);
+    return res.status(error.status && error.status < 500 ? error.status : 500).json({
+      error: error.status && error.status < 500
+        ? error.message
+        : "Serverda xatolik yuz berdi"
+    });
   }
 };
-
