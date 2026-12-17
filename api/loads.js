@@ -1,4 +1,4 @@
-const { verifyTelegram } = require("../lib/telegram");
+const { verifyTelegramResult } = require("../lib/telegram");
 const { db, findProfile, getOrCreateProfile, UUID_RE } = require("../lib/db");
 
 function parseBody(req) {
@@ -58,11 +58,18 @@ module.exports = async (req, res) => {
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  const user = verifyTelegram(req.headers["x-telegram-init-data"]);
+  if (!(process.env.TELEGRAM_BOT_TOKEN || "").trim()) {
+    return res.status(500).json({
+      error: "Server sozlamalari to‘liq emas: TELEGRAM_BOT_TOKEN yo‘q"
+    });
+  }
+
+  const auth = verifyTelegramResult(req.headers["x-telegram-init-data"]);
+  const user = auth.user;
 
   if (!user?.id) {
     return res.status(401).json({
-      error: "Telegram foydalanuvchisi tekshirilmadi"
+      error: "Telegram foydalanuvchisi tekshirilmadi" + (auth.error ? ` (${auth.error})` : "")
     });
   }
 
