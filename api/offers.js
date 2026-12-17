@@ -1,5 +1,5 @@
-const { verifyTelegram, escapeHtml, formatMoney, sendMessage } = require("../lib/telegram");
-const { db, getOrCreateProfile, UUID_RE } = require("../lib/db");
+const { verifyTelegramResult, escapeHtml, formatMoney, sendMessage } = require("../lib/telegram");
+const { db, findProfile, getOrCreateProfile, UUID_RE } = require("../lib/db");
 
 function parseBody(req) {
   if (typeof req.body === "string") {
@@ -16,96 +16,308 @@ function clean(v, max = 200) {
   return String(v ?? "").trim().slice(0, max);
 }
 
+async function notifyDriver(chatId, text) {
+  if (!chatId) return false;
+  try {
+    return await sendMessage(chatId, text);
+  } catch (e) {
+    console.error("Bildirishnoma xatosi:", e.message);
+    return false;
+  }
+}
+
 module.exports = async (req, res) => {
   res.setHeader("Content-Type", "application/json");
+  res.setHeader("Cache-Control", "no-store");
 
-  if (req.method !== "POST") {
+  if (!["GET", "POST", "PATCH"].includes(req.method)) {
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  const user = verifyTelegram(req.headers["x-telegram-init-data"]);
+  if (!(process.env.TELEGRAM_BOT_TOKEN || "").trim()) {
+    return res.status(500).json({
+      error: "Server sozlamalari to‘liq emas: TELEGRAM_BOT_TOKEN yo‘q"
+    });
+  }
+
+  const auth = verifyTelegramResult(req.headers["x-telegram-init-data"]);
+  const user = auth.user;
 
   if (!user?.id) {
     return res.status(401).json({
-      error: "Telegram foydalanuvchisi tekshirilmadi"
+      error: "Telegram foydalanuvchisi tekshirilmadi" + (auth.error ? ` (${auth.error})` : "")
     });
   }
 
   try {
+    // ---------------- GET: takliflar ro'yxati ----------------
+    if (req.method === "GET") {
+      const scope = req.query?.scope;
+      const loadId = clean(req.query?.load_id, 64);
+      const profile = await findProfile(user);
+
+      // Haydovchi o'z takliflarini ko'radi
+      if (scope === "mine" || req.query?.mine === "1") {
+        if (!profile) {
+          return res.status(200).json({ success: true, offers: [] });
+        }
+
+        const rows = await db(
+          `offers?driver_id=eq.${profile.id}&select=*&order=created_at.desc&limit=100`
+        );
+
+        if (!rows || !rows.length) {
+          return res.status(200).json({ success: true, offers: [] });
+        }
+
+        const loadIds = [...new Set(rows.map(r => r.load_id))].filter(Boolean);
+        const loads = loadIds.length
+          ? await db(
+              `loads?id=in.(${loadIds.join(",")})&select=id,from_city,to_city,cargo_name,load_date,status,phone`
+            )
+          : [];
+        const loadMap = new Map((loads || []).map(l => [l.id, l]));
+
+        const offers = rows.map(o => {
+          const l = loadMap.get(o.load_id) || null;
+          const accepted = o.status === "accepted";
+          return {
+            id: o.id,
+            load_id: o.load_id,
+            price: o.price,
+            message: o.message,
+            status: o.status,
+            created_at: o.created_at,
+            load: l
+              ? {
+                  id: l.id,
+                  from_city: l.from_city,
+                  to_city: l.to_city,
+                  cargo_name: l.cargo_name,
+                  load_date: l.load_date,
+                  status: l.status
+                }
+              : null,
+            // Telefon faqat taklif qabul qilingan bo'lsa ko'rinadi
+            owner_phone: accepted && l ? l.phone || null : null
+          };
+        });
+
+        return res.status(200).json({ success: true, offers });
+      }
+
+      // E'lon egasi o'z e'loniga kelgan takliflarni ko'radi
+      if (!UUID_RE.test(loadId)) {
+        return res.status(400).json({ error: "E’lon tanlanmadi" });
+      }
+
+      const loadRows = await db(`loads?id=eq.${loadId}&select=*&limit=1`);
+      const load = loadRows && loadRows[0];
+      if (!load) {
+        return res.status(404).json({ error: "E’lon topilmadi" });
+      }
+      if (!profile || load.owner_id !== profile.id) {
+        return res.status(403).json({ error: "Bu e’lon sizga tegishli emas" });
+      }
+
+      const rows = await db(
+        `offers?load_id=eq.${loadId}&select=*&order=created_at.desc&limit=100`
+      );
+
+      if (!rows || !rows.length) {
+        return res.status(200).json({ success: true, offers: [] });
+      }
+
+      const driverIds = [...new Set(rows.map(r => r.driver_id))].filter(Boolean);
+      const profiles = driverIds.length
+        ? await db(`profiles?id=in.(${driverIds.join(",")})&select=id,full_name`)
+        : [];
+      const nameMap = new Map((profiles || []).map(p => [p.id, p.full_name]));
+
+      const offers = rows.map(o => ({
+        id: o.id,
+        load_id: o.load_id,
+        driver_id: o.driver_id,
+        driver_name: nameMap.get(o.driver_id) || "Haydovchi",
+        price: o.price,
+        message: o.message,
+        status: o.status,
+        created_at: o.created_at
+      }));
+
+      return res.status(200).json({ success: true, offers });
+    }
+
+    // ---------------- POST: yangi taklif ----------------
+    if (req.method === "POST") {
+      const body = parseBody(req);
+      const loadId = clean(body.load_id, 64);
+
+      if (!UUID_RE.test(loadId)) {
+        return res.status(400).json({ error: "E’lon tanlanmadi" });
+      }
+
+      const price = Number(body.price);
+      if (!Number.isFinite(price) || price <= 0) {
+        return res.status(400).json({ error: "Taklif narxini to‘g‘ri kiriting" });
+      }
+
+      const message = clean(body.message, 500);
+
+      const loadRows = await db(`loads?id=eq.${loadId}&select=*&limit=1`);
+      const load = loadRows && loadRows[0];
+      if (!load) {
+        return res.status(404).json({ error: "E’lon topilmadi" });
+      }
+      if (load.status !== "open") {
+        return res.status(400).json({ error: "Bu e’lon yopilgan" });
+      }
+
+      const profile = await getOrCreateProfile(user);
+      if (!profile) {
+        return res.status(500).json({ error: "Profil yaratilmadi" });
+      }
+      if (load.owner_id === profile.id) {
+        return res.status(400).json({ error: "O‘z e’loningizga taklif bera olmaysiz" });
+      }
+
+      const rows = await db("offers?on_conflict=load_id,driver_id", {
+        method: "POST",
+        headers: {
+          Prefer: "resolution=merge-duplicates,return=representation"
+        },
+        body: JSON.stringify({
+          load_id: loadId,
+          driver_id: profile.id,
+          price: Math.round(price),
+          message: message || null,
+          status: "pending"
+        })
+      });
+
+      // E'lon egasiga bot orqali xabar yuborish
+      let notified = false;
+      try {
+        const ownerRows = await db(
+          `profiles?id=eq.${load.owner_id}&select=telegram_id&limit=1`
+        );
+        const chatId = ownerRows?.[0]?.telegram_id;
+
+        if (chatId) {
+          const driverName = profile.full_name ||
+            [user.first_name, user.last_name].filter(Boolean).join(" ") ||
+            "Haydovchi";
+
+          const text =
+            "🚚 <b>Yangi taklif</b>\n" +
+            `${escapeHtml(load.from_city)} → ${escapeHtml(load.to_city)}\n` +
+            `Yuk: ${escapeHtml(load.cargo_name)}\n` +
+            `Taklif narxi: ${formatMoney(price)} so‘m\n` +
+            `Haydovchi: ${escapeHtml(driverName)}` +
+            (message ? `\nIzoh: ${escapeHtml(message)}` : "") +
+            "\n\nYukway.uz";
+
+          notified = await sendMessage(chatId, text);
+        }
+      } catch (notifyError) {
+        console.error("Bildirishnoma xatosi:", notifyError.message);
+      }
+
+      return res.status(201).json({
+        success: true,
+        offer: rows?.[0] || null,
+        notified
+      });
+    }
+
+    // ---------------- PATCH: qabul qilish yoki rad etish ----------------
     const body = parseBody(req);
-    const loadId = clean(body.load_id, 64);
+    const id = clean(body.id, 64);
+    const action = clean(body.action, 20);
 
-    if (!UUID_RE.test(loadId)) {
-      return res.status(400).json({ error: "E’lon tanlanmadi" });
+    if (!UUID_RE.test(id) || !["accept", "reject"].includes(action)) {
+      return res.status(400).json({ error: "So‘rov noto‘g‘ri" });
     }
 
-    const price = Number(body.price);
-    if (!Number.isFinite(price) || price <= 0) {
-      return res.status(400).json({ error: "Taklif narxini to‘g‘ri kiriting" });
+    const offerRows = await db(`offers?id=eq.${id}&select=*&limit=1`);
+    const offer = offerRows && offerRows[0];
+    if (!offer) {
+      return res.status(404).json({ error: "Taklif topilmadi" });
     }
 
-    const message = clean(body.message, 500);
-
-    const loadRows = await db(`loads?id=eq.${loadId}&select=*&limit=1`);
+    const loadRows = await db(`loads?id=eq.${offer.load_id}&select=*&limit=1`);
     const load = loadRows && loadRows[0];
     if (!load) {
       return res.status(404).json({ error: "E’lon topilmadi" });
     }
-    if (load.status !== "open") {
-      return res.status(400).json({ error: "Bu e’lon yopilgan" });
-    }
 
     const profile = await getOrCreateProfile(user);
-    if (!profile) {
-      return res.status(500).json({ error: "Profil yaratilmadi" });
-    }
-    if (load.owner_id === profile.id) {
-      return res.status(400).json({ error: "O‘z e’loningizga taklif bera olmaysiz" });
+    if (!profile || load.owner_id !== profile.id) {
+      return res.status(403).json({ error: "Bu e’lon sizga tegishli emas" });
     }
 
-    const rows = await db("offers?on_conflict=load_id,driver_id", {
-      method: "POST",
-      headers: {
-        Prefer: "resolution=merge-duplicates,return=representation"
-      },
+    if (offer.status !== "pending") {
+      return res.status(400).json({ error: "Bu taklif allaqachon ko‘rilgan" });
+    }
+
+    if (action === "reject") {
+      const rows = await db(`offers?id=eq.${id}`, {
+        method: "PATCH",
+        headers: { Prefer: "return=representation" },
+        body: JSON.stringify({ status: "rejected" })
+      });
+
+      return res.status(200).json({ success: true, offer: rows?.[0] || null });
+    }
+
+    // accept
+    if (load.status !== "open") {
+      return res.status(400).json({ error: "Faqat ochiq e’longa taklifni qabul qilish mumkin" });
+    }
+
+    const rows = await db(`offers?id=eq.${id}`, {
+      method: "PATCH",
+      headers: { Prefer: "return=representation" },
+      body: JSON.stringify({ status: "accepted" })
+    });
+
+    // Qolgan kutilayotgan takliflarni rad etamiz
+    await db(`offers?load_id=eq.${load.id}&id=neq.${id}&status=eq.pending`, {
+      method: "PATCH",
+      body: JSON.stringify({ status: "rejected" })
+    });
+
+    // E'lonni jarayondagi holatga o'tkazamiz
+    await db(`loads?id=eq.${load.id}`, {
+      method: "PATCH",
       body: JSON.stringify({
-        load_id: loadId,
-        driver_id: profile.id,
-        price: Math.round(price),
-        message: message || null,
-        status: "pending"
+        status: "in_progress",
+        updated_at: new Date().toISOString()
       })
     });
 
-    // E'lon egasiga bot orqali xabar yuborish
+    // Haydovchiga xabar: taklif qabul qilindi + e'lon egasining telefoni
     let notified = false;
     try {
-      const ownerRows = await db(
-        `profiles?id=eq.${load.owner_id}&select=telegram_id&limit=1`
+      const driverRows = await db(
+        `profiles?id=eq.${offer.driver_id}&select=telegram_id&limit=1`
       );
-      const chatId = ownerRows?.[0]?.telegram_id;
-
+      const chatId = driverRows?.[0]?.telegram_id;
       if (chatId) {
-        const driverName = profile.full_name ||
-          [user.first_name, user.last_name].filter(Boolean).join(" ") ||
-          "Haydovchi";
-
         const text =
-          "🚚 <b>Yangi taklif</b>\n" +
+          "✅ <b>Taklifingiz qabul qilindi</b>\n" +
           `${escapeHtml(load.from_city)} → ${escapeHtml(load.to_city)}\n` +
           `Yuk: ${escapeHtml(load.cargo_name)}\n` +
-          `Taklif narxi: ${formatMoney(price)} so‘m\n` +
-          `Haydovchi: ${escapeHtml(driverName)}` +
-          (message ? `\nIzoh: ${escapeHtml(message)}` : "") +
-          "\n\nYukway.uz";
-
-        notified = await sendMessage(chatId, text);
+          `Narx: ${formatMoney(offer.price)} so‘m\n` +
+          (load.phone ? `Yuk egasi telefoni: ${escapeHtml(load.phone)}\n` : "") +
+          "\nYukway.uz";
+        notified = await notifyDriver(chatId, text);
       }
     } catch (notifyError) {
       console.error("Bildirishnoma xatosi:", notifyError.message);
     }
 
-    return res.status(201).json({
+    return res.status(200).json({
       success: true,
       offer: rows?.[0] || null,
       notified
@@ -120,4 +332,3 @@ module.exports = async (req, res) => {
     });
   }
 };
-
