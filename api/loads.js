@@ -1,4 +1,4 @@
-const { verifyTelegramResult } = require("../lib/telegram");
+const { verifyTelegramResult, getBotInfo } = require("../lib/telegram");
 const { db, findProfile, getOrCreateProfile, UUID_RE } = require("../lib/db");
 
 function parseBody(req) {
@@ -68,8 +68,13 @@ module.exports = async (req, res) => {
   const user = auth.user;
 
   if (!user?.id) {
+    let extra = auth.error || "";
+    if (extra.includes("hash")) {
+      const bot = await getBotInfo();
+      extra += bot ? `; tokendagi bot: @${bot.username}` : "; token Telegram tomonidan rad etildi";
+    }
     return res.status(401).json({
-      error: "Telegram foydalanuvchisi tekshirilmadi" + (auth.error ? ` (${auth.error})` : "")
+      error: "Telegram foydalanuvchisi tekshirilmadi" + (extra ? ` (${extra})` : "")
     });
   }
 
@@ -95,99 +100,4 @@ module.exports = async (req, res) => {
         "loads?status=eq.open&select=*&order=created_at.desc&limit=200"
       );
 
-      // Telefon raqami boshqa foydalanuvchilarga ko'rsatilmaydi
-      const loads = rows.map(r => {
-        const { phone, ...rest } = r;
-        return { ...rest, mine: !!(profile && r.owner_id === profile.id) };
-      });
-
-      return res.status(200).json({ success: true, loads });
-    }
-
-    if (req.method === "POST") {
-      const fields = readLoadFields(parseBody(req));
-      const error = validateLoadFields(fields);
-      if (error) return res.status(400).json({ error });
-
-      const profile = await getOrCreateProfile(user);
-      if (!profile) {
-        return res.status(500).json({ error: "Profil yaratilmadi" });
-      }
-
-      const rows = await db("loads", {
-        method: "POST",
-        headers: { Prefer: "return=representation" },
-        body: JSON.stringify({
-          owner_id: profile.id,
-          ...fields,
-          status: "open"
-        })
-      });
-
-      return res.status(201).json({
-        success: true,
-        load: { ...rows[0], mine: true }
-      });
-    }
-
-    // PATCH: tahrirlash yoki yopish
-    const body = parseBody(req);
-    const id = clean(body.id, 64);
-    if (!UUID_RE.test(id)) {
-      return res.status(400).json({ error: "E’lon ID noto‘g‘ri" });
-    }
-
-    const existingRows = await db(`loads?id=eq.${id}&select=*&limit=1`);
-    const load = existingRows && existingRows[0];
-    if (!load) {
-      return res.status(404).json({ error: "E’lon topilmadi" });
-    }
-
-    const profile = await getOrCreateProfile(user);
-    if (!profile || load.owner_id !== profile.id) {
-      return res.status(403).json({ error: "Bu e’lon sizga tegishli emas" });
-    }
-
-    let update;
-
-    if (body.action === "close") {
-      if (!["open", "in_progress"].includes(load.status)) {
-        return res.status(400).json({ error: "Bu e’lon allaqachon yopilgan" });
-      }
-      update = {
-        status: "cancelled",
-        updated_at: new Date().toISOString()
-      };
-    } else {
-      if (load.status !== "open") {
-        return res.status(400).json({ error: "Faqat ochiq e’lonni tahrirlash mumkin" });
-      }
-      const fields = readLoadFields(body);
-      const error = validateLoadFields(fields);
-      if (error) return res.status(400).json({ error });
-      update = {
-        ...fields,
-        updated_at: new Date().toISOString()
-      };
-    }
-
-    const rows = await db(`loads?id=eq.${id}`, {
-      method: "PATCH",
-      headers: { Prefer: "return=representation" },
-      body: JSON.stringify(update)
-    });
-
-    return res.status(200).json({
-      success: true,
-      load: { ...rows[0], mine: true }
-    });
-
-  } catch (error) {
-    console.error("loads API xatosi:", error.message);
-    return res.status(error.status && error.status < 500 ? error.status : 500).json({
-      error: error.status && error.status < 500
-        ? error.message
-        : "Serverda xatolik yuz berdi"
-    });
-  }
-};
+      // Telefon raqami boshqa f
