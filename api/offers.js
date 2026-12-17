@@ -1,4 +1,4 @@
-const { verifyTelegramResult, escapeHtml, formatMoney, sendMessage } = require("../lib/telegram");
+const { verifyTelegramResult, getBotInfo, escapeHtml, formatMoney, sendMessage } = require("../lib/telegram");
 const { db, findProfile, getOrCreateProfile, UUID_RE } = require("../lib/db");
 
 function parseBody(req) {
@@ -44,8 +44,13 @@ module.exports = async (req, res) => {
   const user = auth.user;
 
   if (!user?.id) {
+    let extra = auth.error || "";
+    if (extra.includes("hash")) {
+      const bot = await getBotInfo();
+      extra += bot ? `; tokendagi bot: @${bot.username}` : "; token Telegram tomonidan rad etildi";
+    }
     return res.status(401).json({
-      error: "Telegram foydalanuvchisi tekshirilmadi" + (auth.error ? ` (${auth.error})` : "")
+      error: "Telegram foydalanuvchisi tekshirilmadi" + (extra ? ` (${extra})` : "")
     });
   }
 
