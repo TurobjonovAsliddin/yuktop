@@ -16,6 +16,18 @@ function clean(v, max = 200) {
   return String(v ?? "").trim().slice(0, max);
 }
 
+function coord(v, min, max) {
+  if (v === undefined || v === null || v === "") return null;
+  const n = Number(v);
+  return Number.isFinite(n) && n >= min && n <= max ? n : null;
+}
+
+// "Farg‘ona, Oltiariq" ko'rinishida matn yasaydi (eski from_city/to_city bilan mos)
+function composePlace(region, district, fallback) {
+  if (!region) return fallback;
+  return district ? `${region}, ${district}` : region;
+}
+
 function readLoadFields(b) {
   const negotiable = b.negotiable === true || b.negotiable === "true";
   const rawPrice = b.price === undefined || b.price === null || b.price === ""
@@ -23,9 +35,26 @@ function readLoadFields(b) {
     : Number(b.price);
   const price = negotiable ? null : rawPrice;
 
+  const from_region = clean(b.from_region, 60) || null;
+  const from_district = clean(b.from_district, 60) || null;
+  const to_region = clean(b.to_region, 60) || null;
+  const to_district = clean(b.to_district, 60) || null;
+
+  // Lokatsiya: ikkala koordinata ham bo'lsagina saqlanadi
+  let pickup_lat = coord(b.pickup_lat, -90, 90);
+  let pickup_lng = coord(b.pickup_lng, -180, 180);
+  if (pickup_lat === null || pickup_lng === null) {
+    pickup_lat = null;
+    pickup_lng = null;
+  }
+
   return {
-    from_city: clean(b.from_city, 80),
-    to_city: clean(b.to_city, 80),
+    from_region,
+    from_district,
+    to_region,
+    to_district,
+    from_city: composePlace(from_region, from_district, clean(b.from_city, 80)),
+    to_city: composePlace(to_region, to_district, clean(b.to_city, 80)),
     cargo_name: clean(b.cargo_name, 120),
     vehicle_type: clean(b.vehicle_type, 40) || "Gazel",
     load_date: clean(b.load_date, 10),
@@ -33,6 +62,8 @@ function readLoadFields(b) {
     cargo_weight: clean(b.cargo_weight, 40) || null,
     cargo_volume: clean(b.cargo_volume, 40) || null,
     description: clean(b.description, 1000) || null,
+    pickup_lat,
+    pickup_lng,
     negotiable,
     price
   };
@@ -92,18 +123,29 @@ module.exports = async (req, res) => {
         );
         return res.status(200).json({
           success: true,
-          loads: rows.map(r => ({ ...r, mine: true }))
+          loads: rows.map(r => ({ ...r, has_location: r.pickup_lat != null, mine: true }))
         });
       }
 
-      const rows = await db(
-        "loads?status=eq.open&select=*&order=created_at.desc&limit=200"
-      );
+      let query = "loads?status=eq.open&select=*&order=created_at.desc&limit=200";
 
-      // Telefon raqami boshqa foydalanuvchilarga ko'rsatilmaydi
+      // Filtrlar: ?from_region=...&from_district=...&to_region=...&to_district=...
+      const filters = ["from_region", "from_district", "to_region", "to_district"];
+      for (const key of filters) {
+        const val = clean(req.query?.[key], 60);
+        if (val) query += `&${key}=eq.${encodeURIComponent(val)}`;
+      }
+
+      const rows = await db(query);
+
+      // Telefon va aniq lokatsiya boshqa foydalanuvchilarga ko'rsatilmaydi
       const loads = rows.map(r => {
-        const { phone, ...rest } = r;
-        return { ...rest, mine: !!(profile && r.owner_id === profile.id) };
+        const { phone, pickup_lat, pickup_lng, ...rest } = r;
+        return {
+          ...rest,
+          has_location: pickup_lat != null && pickup_lng != null,
+          mine: !!(profile && r.owner_id === profile.id)
+        };
       });
 
       return res.status(200).json({ success: true, loads });
@@ -131,7 +173,7 @@ module.exports = async (req, res) => {
 
       return res.status(201).json({
         success: true,
-        load: { ...rows[0], mine: true }
+        load: { ...rows[0], has_location: rows[0].pickup_lat != null, mine: true }
       });
     }
 
@@ -184,7 +226,7 @@ module.exports = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      load: { ...rows[0], mine: true }
+      load: { ...rows[0], has_location: rows[0].pickup_lat != null, mine: true }
     });
 
   } catch (error) {
