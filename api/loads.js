@@ -69,11 +69,35 @@ function readLoadFields(b) {
   };
 }
 
+const MAX_LOADS_PER_DAY = 5;   // bir kunda nechta e'lon berish mumkin
+const MAX_OPEN_LOADS = 10;     // bir vaqtda nechta ochiq e'lon bo'lishi mumkin
+
+// Yuklash sanasi o'tib ketgan ochiq e'lonlarni avtomatik yopadi (Toshkent vaqti, UTC+5)
+let lastExpireRun = 0;
+async function closeExpiredLoads() {
+  const now = Date.now();
+  if (now - lastExpireRun < 10 * 60 * 1000) return;
+  lastExpireRun = now;
+  const today = new Date(now + 5 * 3600 * 1000).toISOString().slice(0, 10);
+  try {
+    await db(`loads?status=eq.open&load_date=lt.${today}`, {
+      method: "PATCH",
+      body: JSON.stringify({ status: "cancelled", updated_at: new Date().toISOString() })
+    });
+  } catch (e) {
+    console.error("Eski e’lonlarni yopishda xato:", e.message);
+  }
+}
+
 function validateLoadFields(f) {
   if (!f.from_city || !f.to_city || !f.cargo_name) {
     return "Qayerdan, qayerga va yuk nomini kiriting";
   }
   if (!f.phone) return "Telefon raqamni kiriting";
+  const phoneDigits = f.phone.replace(/\D/g, "");
+  if (phoneDigits.length < 9 || phoneDigits.length > 15) {
+    return "Telefon raqamni to‘g‘ri kiriting";
+  }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(f.load_date)) return "Yuklash sanasini tanlang";
   if (!f.negotiable && (!Number.isFinite(f.price) || f.price <= 0)) {
     return "Narxni to‘g‘ri kiriting";
@@ -111,6 +135,7 @@ module.exports = async (req, res) => {
 
   try {
     if (req.method === "GET") {
+      await closeExpiredLoads();
       const scope = req.query?.scope;
       const profile = await findProfile(user);
 
@@ -161,6 +186,25 @@ module.exports = async (req, res) => {
         return res.status(500).json({ error: "Profil yaratilmadi" });
       }
 
+      // Spamdan himoya: kunlik va ochiq e'lonlar soni chegarasi
+      const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+      const recent = await db(
+        `loads?owner_id=eq.${profile.id}&created_at=gte.${encodeURIComponent(since)}&select=id&limit=50`
+      );
+      if ((recent || []).length >= MAX_LOADS_PER_DAY) {
+        return res.status(429).json({
+          error: `Bir kunda ${MAX_LOADS_PER_DAY} tadan ortiq e’lon berib bo‘lmaydi. Ertaga urinib ko‘ring`
+        });
+      }
+      const openRows = await db(
+        `loads?owner_id=eq.${profile.id}&status=eq.open&select=id&limit=50`
+      );
+      if ((openRows || []).length >= MAX_OPEN_LOADS) {
+        return res.status(429).json({
+          error: `Bir vaqtda ${MAX_OPEN_LOADS} tadan ortiq ochiq e’lon bo‘lishi mumkin emas. Eskilarini yoping`
+        });
+      }
+
       const rows = await db("loads", {
         method: "POST",
         headers: { Prefer: "return=representation" },
@@ -170,6 +214,16 @@ module.exports = async (req, res) => {
           status: "open"
         })
       });
+
+      // Profilda telefon bo'lmasa, keyingi e'lonlar uchun saqlab qo'yamiz
+      if (!profile.phone && fields.phone) {
+        try {
+          await db(`profiles?id=eq.${profile.id}`, {
+            method: "PATCH",
+            body: JSON.stringify({ phone: fields.phone })
+          });
+        } catch (e) {}
+      }
 
       return res.status(201).json({
         success: true,
