@@ -1,8 +1,6 @@
 const { verifyTelegramResult } = require("../lib/telegram");
 const { db, findProfile, getOrCreateProfile } = require("../lib/db");
 
-const VEHICLES = ["Labo", "Gazel", "Isuzu", "Fura", "Sprinter", "Hyundai", "Xakozo"];
-
 function parseBody(req) {
   if (typeof req.body === "string") {
     try {
@@ -59,9 +57,6 @@ module.exports = async (req, res) => {
       if (digits.length < 9 || digits.length > 15) {
         return res.status(400).json({ error: "Telefon raqamni to‘g‘ri kiriting" });
       }
-    }
-    if (vehicle && !VEHICLES.includes(vehicle)) {
-      return res.status(400).json({ error: "Mashina turi noto‘g‘ri" });
     }
 
     const profile = await getOrCreateProfile(user);
