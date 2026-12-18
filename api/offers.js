@@ -168,15 +168,20 @@ module.exports = async (req, res) => {
 
       const driverIds = [...new Set(rows.map(r => r.driver_id))].filter(Boolean);
       const profiles = driverIds.length
-        ? await db(`profiles?id=in.(${driverIds.join(",")})&select=id,full_name`)
+        ? await db(`profiles?id=in.(${driverIds.join(",")})&select=id,full_name,vehicle_type,plate_number,phone`)
         : [];
       const nameMap = new Map((profiles || []).map(p => [p.id, p.full_name]));
+      const profMap = new Map((profiles || []).map(p => [p.id, p]));
 
       const offers = rows.map(o => ({
         id: o.id,
         load_id: o.load_id,
         driver_id: o.driver_id,
         driver_name: nameMap.get(o.driver_id) || "Haydovchi",
+        vehicle_type: profMap.get(o.driver_id)?.vehicle_type || null,
+        plate_number: profMap.get(o.driver_id)?.plate_number || null,
+        // Haydovchi telefoni faqat taklif qabul qilingandan keyin ko'rinadi
+        driver_phone: o.status === "accepted" ? (profMap.get(o.driver_id)?.phone || null) : null,
         price: o.price,
         message: o.message,
         status: o.status,
@@ -231,6 +236,15 @@ module.exports = async (req, res) => {
         return res.status(400).json({ error: "O‘z e’loningizga taklif bera olmaysiz" });
       }
 
+      // Spamdan himoya: bir kunda 30 tagacha taklif
+      const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+      const recentOffers = await db(
+        `offers?driver_id=eq.${profile.id}&created_at=gte.${encodeURIComponent(since)}&select=id&limit=100`
+      );
+      if ((recentOffers || []).length >= 30) {
+        return res.status(429).json({ error: "Bir kunda 30 tadan ortiq taklif berib bo‘lmaydi" });
+      }
+
       const rows = await db("offers?on_conflict=load_id,driver_id", {
         method: "POST",
         headers: {
@@ -266,6 +280,9 @@ module.exports = async (req, res) => {
             `Yuk: ${escapeHtml(load.cargo_name)}\n` +
             `Taklif narxi: ${formatMoney(price)} so‘m\n` +
             `Haydovchi: ${escapeHtml(driverName)}` +
+            (profile.vehicle_type
+              ? `\nMashina: ${escapeHtml(profile.vehicle_type)}${profile.plate_number ? " · " + escapeHtml(profile.plate_number) : ""}`
+              : "") +
             (message ? `\nIzoh: ${escapeHtml(message)}` : "") +
             (driverLat !== null ? "\n📍 Haydovchi joylashuvi pastda" : "") +
             "\n\nYukway.uz";
