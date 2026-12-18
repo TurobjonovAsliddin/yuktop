@@ -1,7 +1,7 @@
 const { verifyTelegramResult } = require("../lib/telegram");
 const { db, findProfile, getOrCreateProfile } = require("../lib/db");
 
-const VEHICLES = ["Labo", "Gazel", "Isuzu", "Fura"];
+const VEHICLES = ["Labo", "Gazel", "Isuzu", "Fura", "Sprinter", "Hyundai", "Xakozo"];
 
 function parseBody(req) {
   if (typeof req.body === "string") {
