@@ -843,8 +843,27 @@ document.addEventListener("click", e => {
   else if (action === "soon") toast(el.dataset.msg || "Tez orada qo‘shiladi");
 });
 
+async function handleDeepLink() {
+  const qp = new URLSearchParams(location.search);
+  const lid = qp.get("offers");
+  if (lid) {
+    // Bot tugmasidan: e'lonning takliflar oynasini to'g'ridan-to'g'ri ochadi
+    currentPage = "mine";
+    document.querySelectorAll("[data-page]").forEach(b => b.classList.toggle("active", b.dataset.page === "mine"));
+    render();
+    await refreshMine();
+    if (findLoad(lid)) openLoadOffers(lid); else toast("E’lon topilmadi yoki yopilgan");
+  } else if (qp.get("page") === "offers") {
+    showPage("messages");
+  }
+}
+
 render();
-if (currentPage === "home") refreshPublic();
+{
+  const dl = new URLSearchParams(location.search);
+  if (dl.get("offers") || dl.get("page") === "offers") handleDeepLink();
+  else if (currentPage === "home") refreshPublic();
+}
 </script>
 <script>
 const tg = window.Telegram?.WebApp;
