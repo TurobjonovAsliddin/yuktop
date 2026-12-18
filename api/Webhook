@@ -1,1 +1,122 @@
+// api/webhook.js — @Yukwaybot uchun Telegram webhook
+const { sendMessage, answerCallback, editReplyMarkup } = require("../lib/telegram");
+const { findProfile, UUID_RE } = require("../lib/db");
+const { decideOffer } = require("../lib/decide");
 
+function getAppUrl(req) {
+  let u = (process.env.APP_URL || "").trim();
+  if (!u && process.env.VERCEL_PROJECT_PRODUCTION_URL) {
+    u = "https://" + process.env.VERCEL_PROJECT_PRODUCTION_URL;
+  }
+  if (!u && req.headers && req.headers.host) u = "https://" + req.headers.host;
+  return u.replace(/\/+$/, "");
+}
+
+function openAppMarkup(base, query, label) {
+  if (!base) return {};
+  const url = query ? `${base}/?${query}` : `${base}/`;
+  return {
+    reply_markup: {
+      inline_keyboard: [[{ text: label || "🚀 Ilovani ochish", web_app: { url } }]]
+    }
+  };
+}
+
+const WELCOME =
+  "🚚 <b>Yukway.uz</b> — yuk va transport birjasi\n\n" +
+  "Yuk beruvchilar va haydovchilar bir joyda uchrashadi:\n" +
+  "• <b>Yuk e’lon qiling</b> — haydovchilar narx taklif qiladi\n" +
+  "• <b>Yuk toping</b> — mos yukka narx taklif qiling\n" +
+  "• Viloyat va tuman bo‘yicha qidiring, joylashuvni xaritada yuboring\n\n" +
+  "Boshlash uchun pastdagi tugmani bosing 👇";
+
+const HELP =
+  "ℹ️ <b>Qanday ishlaydi?</b>\n\n" +
+  "1️⃣ <b>Yuk egasi:</b> «Yuk e’lon qilish» bo‘limida yo‘nalish, yuk va narxni kiriting.\n" +
+  "2️⃣ <b>Haydovchi:</b> «Yuklarni topish» bo‘limidan mos yukni tanlab, narx taklif qiladi.\n" +
+  "3️⃣ Sizga taklif kelsa, shu yerga xabar keladi — tugma orqali qabul qilishingiz yoki rad etishingiz mumkin.\n" +
+  "4️⃣ Taklif qabul qilingach, haydovchiga yuk egasining telefoni va yuklash joyi yuboriladi.\n\n" +
+  "Ilovani ochish: /start";
+
+async function onMessage(msg, req) {
+  if (!msg.chat || msg.chat.type !== "private") return;
+  const text = String(msg.text || "").trim();
+  const base = getAppUrl(req);
+
+  if (text.startsWith("/start")) {
+    const payload = text.split(/\s+/)[1] || "";
+    let query = "";
+    if (payload.startsWith("load_")) {
+      const id = payload.slice(5);
+      if (UUID_RE.test(id)) query = `load=${id}`;
+    }
+    await sendMessage(msg.chat.id, WELCOME, openAppMarkup(base, query, query ? "📨 E’lonni ochish" : "🚀 Ilovani ochish"));
+    return;
+  }
+
+  if (text.startsWith("/help")) {
+    await sendMessage(msg.chat.id, HELP, openAppMarkup(base, "", "🚀 Ilovani ochish"));
+    return;
+  }
+
+  // Boshqa xabarlar
+  await sendMessage(
+    msg.chat.id,
+    "Ilovani ochish uchun pastdagi tugmani bosing yoki /help yozing.",
+    openAppMarkup(base, "", "🚀 Ilovani ochish")
+  );
+}
+
+async function onCallback(cq, req) {
+  const data = String(cq.data || "");
+  const m = /^o([ar]):([0-9a-f-]{36})$/i.exec(data);
+  if (!m) {
+    await answerCallback(cq.id, "");
+    return;
+  }
+
+  const action = m[1].toLowerCase() === "a" ? "accept" : "reject";
+  const offerId = m[2];
+  const profile = await findProfile(cq.from);
+  if (!profile) {
+    await answerCallback(cq.id, "Profil topilmadi", true);
+    return;
+  }
+
+  const result = await decideOffer(profile, offerId, action, getAppUrl(req));
+  await answerCallback(cq.id, result.msg, !result.ok);
+
+  if (cq.message && cq.message.chat) {
+    const label = result.ok
+      ? (action === "accept" ? "✅ Qabul qilindi" : "❌ Rad etildi")
+      : "ℹ️ " + result.msg;
+    await editReplyMarkup(cq.message.chat.id, cq.message.message_id, {
+      inline_keyboard: [[{ text: label, callback_data: "noop" }]]
+    });
+  }
+}
+
+module.exports = async (req, res) => {
+  if (req.method !== "POST") return res.status(200).send("ok");
+
+  const secret = (process.env.TELEGRAM_WEBHOOK_SECRET || "").trim();
+  if (!secret || req.headers["x-telegram-bot-api-secret-token"] !== secret) {
+    return res.status(401).json({ error: "unauthorized" });
+  }
+
+  let update = req.body;
+  if (typeof update === "string") {
+    try { update = JSON.parse(update); } catch { update = {}; }
+  }
+  update = update || {};
+
+  try {
+    if (update.message) await onMessage(update.message, req);
+    else if (update.callback_query) await onCallback(update.callback_query, req);
+  } catch (e) {
+    console.error("webhook xatosi:", e.message);
+  }
+
+  // Telegram qayta-qayta yubormasligi uchun doim 200 qaytaramiz
+  return res.status(200).json({ ok: true });
+};
