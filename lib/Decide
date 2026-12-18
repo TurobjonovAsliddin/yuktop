@@ -1,1 +1,73 @@
+// lib/decide.js — taklifni qabul qilish / rad etish (bot tugmalari uchun)
+const { db } = require("./db");
+const { escapeHtml, formatMoney, sendMessage, sendLocation } = require("./telegram");
 
+async function decideOffer(profile, offerId, action, appBase) {
+  const offerRows = await db(`offers?id=eq.${offerId}&select=*&limit=1`);
+  const offer = offerRows && offerRows[0];
+  if (!offer) return { ok: false, msg: "Taklif topilmadi" };
+
+  const loadRows = await db(`loads?id=eq.${offer.load_id}&select=*&limit=1`);
+  const load = loadRows && loadRows[0];
+  if (!load) return { ok: false, msg: "E’lon topilmadi" };
+
+  if (load.owner_id !== profile.id) {
+    return { ok: false, msg: "Bu e’lon sizga tegishli emas" };
+  }
+  if (offer.status !== "pending") {
+    return { ok: false, msg: "Bu taklif allaqachon ko‘rilgan" };
+  }
+
+  if (action === "reject") {
+    await db(`offers?id=eq.${offerId}`, {
+      method: "PATCH",
+      body: JSON.stringify({ status: "rejected" })
+    });
+    return { ok: true, msg: "Taklif rad etildi", status: "rejected" };
+  }
+
+  if (load.status !== "open") {
+    return { ok: false, msg: "E’lon endi ochiq emas" };
+  }
+
+  await db(`offers?id=eq.${offerId}`, {
+    method: "PATCH",
+    body: JSON.stringify({ status: "accepted" })
+  });
+  await db(`offers?load_id=eq.${load.id}&id=neq.${offerId}&status=eq.pending`, {
+    method: "PATCH",
+    body: JSON.stringify({ status: "rejected" })
+  });
+  await db(`loads?id=eq.${load.id}`, {
+    method: "PATCH",
+    body: JSON.stringify({ status: "in_progress", updated_at: new Date().toISOString() })
+  });
+
+  // Haydovchiga xabar: telefon + yuklash joyi
+  try {
+    const driverRows = await db(`profiles?id=eq.${offer.driver_id}&select=telegram_id&limit=1`);
+    const chatId = driverRows?.[0]?.telegram_id;
+    if (chatId) {
+      const hasPin = load.pickup_lat != null && load.pickup_lng != null;
+      const text =
+        "✅ <b>Taklifingiz qabul qilindi</b>\n" +
+        `${escapeHtml(load.from_city)} → ${escapeHtml(load.to_city)}\n` +
+        `Yuk: ${escapeHtml(load.cargo_name)}\n` +
+        `Narx: ${formatMoney(offer.price)} so‘m\n` +
+        (load.phone ? `Yuk egasi telefoni: ${escapeHtml(load.phone)}\n` : "") +
+        (hasPin ? "📍 Yuklash joyi pastda\n" : "") +
+        "\nYukway.uz";
+      const extra = appBase
+        ? { reply_markup: { inline_keyboard: [[{ text: "📋 Mening takliflarim", web_app: { url: `${appBase}/?page=offers` } }]] } }
+        : {};
+      const sent = await sendMessage(chatId, text, extra);
+      if (sent && hasPin) await sendLocation(chatId, load.pickup_lat, load.pickup_lng);
+    }
+  } catch (e) {
+    console.error("Haydovchiga xabar xatosi:", e.message);
+  }
+
+  return { ok: true, msg: "Taklif qabul qilindi", status: "accepted" };
+}
+
+module.exports = { decideOffer };
