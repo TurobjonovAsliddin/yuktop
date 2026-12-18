@@ -24,10 +24,33 @@ function coord(v, min, max) {
   return Number.isFinite(n) && n >= min && n <= max ? n : null;
 }
 
-async function notifyDriver(chatId, text) {
+// Mini-app manzili (tugmalar shu manzilni ochadi)
+function getAppUrl(req) {
+  let u = (process.env.APP_URL || "").trim();
+  if (!u && process.env.VERCEL_PROJECT_PRODUCTION_URL) {
+    u = "https://" + process.env.VERCEL_PROJECT_PRODUCTION_URL;
+  }
+  if (!u && req && req.headers && req.headers.host) {
+    u = "https://" + req.headers.host;
+  }
+  return u.replace(/\/+$/, "");
+}
+
+// Xabar ostidagi mini-app tugmasi
+function appButton(req, label, query) {
+  const base = getAppUrl(req);
+  if (!base) return {};
+  return {
+    reply_markup: {
+      inline_keyboard: [[{ text: label, web_app: { url: `${base}/?${query}` } }]]
+    }
+  };
+}
+
+async function notifyDriver(chatId, text, extra) {
   if (!chatId) return false;
   try {
-    return await sendMessage(chatId, text);
+    return await sendMessage(chatId, text, extra || {});
   } catch (e) {
     console.error("Bildirishnoma xatosi:", e.message);
     return false;
@@ -247,7 +270,11 @@ module.exports = async (req, res) => {
             (driverLat !== null ? "\n📍 Haydovchi joylashuvi pastda" : "") +
             "\n\nYukway.uz";
 
-          notified = await sendMessage(chatId, text);
+          notified = await sendMessage(
+            chatId,
+            text,
+            appButton(req, "📋 Ko‘rish va javob berish", `offers=${loadId}`)
+          );
           if (notified && driverLat !== null) {
             await sendLocation(chatId, driverLat, driverLng);
           }
@@ -346,7 +373,11 @@ module.exports = async (req, res) => {
           (load.phone ? `Yuk egasi telefoni: ${escapeHtml(load.phone)}\n` : "") +
           (hasPin ? "📍 Yuklash joyi pastda\n" : "") +
           "\nYukway.uz";
-        notified = await notifyDriver(chatId, text);
+        notified = await notifyDriver(
+          chatId,
+          text,
+          appButton(req, "📋 Mening takliflarim", "page=offers")
+        );
         if (notified && hasPin) {
           await sendLocation(chatId, load.pickup_lat, load.pickup_lng);
         }
