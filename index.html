@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#102a30">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="/regions.js"></script>
 <title>Yukway — Yuk va transport birjasi</title>
 <style>
 :root{--bg:#0d2025;--panel:#142d33;--panel2:#193840;--line:#28474e;--muted:#9bb0b4;--yellow:#f2b705;--teal:#4cb9b0;--white:#edf5f4}
@@ -16,10 +17,10 @@ header{height:66px;padding:0 max(16px,calc((100vw - 1100px)/2));display:flex;ali
 .btn{border:0;border-radius:10px;padding:12px 16px;font-weight:bold;font-size:12px;display:inline-flex;align-items:center;justify-content:center;gap:7px}.btn:disabled{opacity:.6;cursor:not-allowed}.yellow{background:var(--yellow);color:#172c30}.outline{background:#28545b;color:#e6f3f1;border:1px solid #427078}
 .heading{display:flex;justify-content:space-between;align-items:end;margin:24px 0 13px}.heading h2{font-size:22px;margin:4px 0}.link{background:none;border:0;color:var(--yellow);font-weight:bold;font-size:11px}.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.load{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:15px}.load-top{display:flex;justify-content:space-between;align-items:center;color:#7fc7a4;font-size:10px;font-weight:bold}.heart{background:none;border:0;color:#91a6a8;font-size:20px}.heart.on{color:#ff8989}.route{display:flex;align-items:center;gap:9px;margin:16px 0}.place{min-width:60px}.place b{display:block;font-size:12px}.place small{color:#819b9e;font-size:9px}.dot{width:8px;height:8px;border:2px solid var(--teal);border-radius:50%;display:inline-block;margin-right:5px}.dot.end{border-color:var(--yellow)}.dash{height:1px;border-top:1px dashed #55777b;flex:1}.load h3{font-size:14px;margin:0 0 10px}.tags{display:flex;gap:9px;flex-wrap:wrap;color:#9ab0b2;font-size:9px}.bottom{display:flex;align-items:center;justify-content:space-between;border-top:1px solid #29454b;margin-top:13px;padding-top:12px;gap:8px}.bottom small{display:block;color:#86a0a2;font-size:9px}.bottom b{display:block;color:var(--yellow);font-size:12px;margin-top:3px}.mini{padding:9px 11px;font-size:10px}.details{border:0;background:none;color:#89a8aa;font-size:10px;padding:10px 0 0}.load-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .badge{display:inline-block;padding:3px 9px;border-radius:20px;font-size:10px;font-weight:bold;background:#23474e;color:#a7c6c8}.badge.open{background:#1d4a3c;color:#8fe0b4}.badge.in_progress{background:#4a4220;color:#f2d27a}.badge.completed{background:#1f3c52;color:#9fd0f2}.badge.cancelled{background:#4a2a2a;color:#ffb3b3}
-.page-title{margin:7px 0 20px}.page-title h1{font-size:28px;margin:5px 0}.page-title p{color:#a6bec0;font-size:12px;margin:0}.filters{display:flex;gap:9px;margin-bottom:14px}.search,.select{height:43px;border:1px solid #2a4a50;background:var(--panel);border-radius:10px;padding:0 12px;color:#a7babc;display:flex;align-items:center;gap:8px}.search{flex:1}.search input{width:100%;border:0;outline:0;background:none;color:white}.select select{background:none;border:0;color:#eaf2f2;outline:0}
-.form{max-width:720px;background:var(--panel);border:1px solid #294950;border-radius:17px;padding:21px}.section{display:flex;align-items:center;gap:11px;margin:5px 0 14px}.section:not(:first-child){margin-top:22px}.num{width:28px;height:28px;border-radius:8px;background:#294e52;color:var(--yellow);display:grid;place-items:center;font-size:10px;font-weight:bold}.section b{display:block;font-size:12px}.section small{display:block;color:#819da0;font-size:10px}.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{display:flex;flex-direction:column;gap:6px;color:#b8c9c8;font-size:10px;font-weight:bold}.field input,.field select,.modal input,.modal textarea{height:43px;width:100%;border:1px solid #34545a;border-radius:9px;background:#10262b;color:#eaf2f2;padding:0 11px;outline:0}.field input:focus,.field select:focus,.modal input:focus,.modal textarea:focus{border-color:#58aaa5}.field input:disabled{opacity:.5;cursor:not-allowed}.field select option{background:#10262b}.check{display:flex;align-items:center;gap:8px;color:#a8bcbd;font-size:10px;margin-top:15px}.check input{accent-color:var(--yellow)}.submit{margin-top:18px;width:100%}.hint{font-size:10px;color:#86a0a2}.empty{text-align:center;padding:45px 15px;color:#91aaac}.empty b{display:block;color:#eaf2f2;margin:8px}.profile,.messages{max-width:700px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px}.profile-head{display:flex;align-items:center;gap:13px}.profile-avatar{width:55px;height:55px;border-radius:17px;background:linear-gradient(135deg,#ffc15c,#f28a35);display:grid;place-items:center;font-weight:bold}.profile-head h3{margin:0}.profile-head small{color:var(--muted)}.profile-numbers{display:flex;gap:40px;border-top:1px solid var(--line);margin-top:17px;padding-top:14px}.profile-numbers b{display:block;font-size:17px}.profile-numbers small{color:var(--muted);font-size:10px}.profile-links{max-width:700px;margin-top:12px;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}.profile-links button{width:100%;padding:14px;background:none;border:0;border-bottom:1px solid var(--line);color:#eaf2f2;text-align:left;display:flex;justify-content:space-between}.modal-bg{position:fixed;inset:0;background:#061316cc;z-index:20;display:grid;place-items:center;padding:16px}.modal{width:min(100%,410px);background:#17343a;border:1px solid #3b6266;border-radius:17px;padding:19px}.modal-head{display:flex;justify-content:space-between;align-items:center}.modal-head h3{margin:0}.close{background:none;border:0;color:white;font-size:22px}.modal label{display:block;color:#b8c9c8;font-size:11px;margin:15px 0}.modal input{margin-top:7px}.modal textarea{margin-top:7px;height:auto;min-height:70px;padding:10px 11px;resize:vertical}.modal .btn{width:100%}.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#eaf5ee;color:#163a35;padding:11px 15px;border-radius:10px;z-index:30;font-weight:bold;font-size:11px;box-shadow:0 8px 30px #0006;max-width:90%;text-align:center}.mobile-nav{display:none}.foot{text-align:center;color:#58777b;font-size:9px;margin-top:22px}
+.page-title{margin:7px 0 20px}.page-title h1{font-size:28px;margin:5px 0}.page-title p{color:#a6bec0;font-size:12px;margin:0}.filters{display:flex;gap:9px;margin-bottom:10px}.filters2{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-bottom:14px}.search,.select{height:43px;border:1px solid #2a4a50;background:var(--panel);border-radius:10px;padding:0 12px;color:#a7babc;display:flex;align-items:center;gap:8px}.search{flex:1}.search input{width:100%;border:0;outline:0;background:none;color:white}.select select{background:none;border:0;color:#eaf2f2;outline:0;width:100%;min-width:0}.select select option{background:#10262b}
+.form{max-width:720px;background:var(--panel);border:1px solid #294950;border-radius:17px;padding:21px}.section{display:flex;align-items:center;gap:11px;margin:5px 0 14px}.section:not(:first-child){margin-top:22px}.num{width:28px;height:28px;border-radius:8px;background:#294e52;color:var(--yellow);display:grid;place-items:center;font-size:10px;font-weight:bold}.section b{display:block;font-size:12px}.section small{display:block;color:#819da0;font-size:10px}.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{display:flex;flex-direction:column;gap:6px;color:#b8c9c8;font-size:10px;font-weight:bold}.field input,.field select,.modal input,.modal textarea{height:43px;width:100%;border:1px solid #34545a;border-radius:9px;background:#10262b;color:#eaf2f2;padding:0 11px;outline:0}.field input:focus,.field select:focus,.modal input:focus,.modal textarea:focus{border-color:#58aaa5}.field input:disabled,.field select:disabled{opacity:.5;cursor:not-allowed}.field select option{background:#10262b}.check{display:flex;align-items:center;gap:8px;color:#a8bcbd;font-size:10px;margin-top:15px}.check input{accent-color:var(--yellow)}.submit{margin-top:18px;width:100%}.hint{font-size:10px;color:#86a0a2}.loc-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px}.loc-info{font-size:11px;color:#8fe0b4}.empty{text-align:center;padding:45px 15px;color:#91aaac;grid-column:1/-1}.empty b{display:block;color:#eaf2f2;margin:8px}.profile,.messages{max-width:700px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px}.profile-head{display:flex;align-items:center;gap:13px}.profile-avatar{width:55px;height:55px;border-radius:17px;background:linear-gradient(135deg,#ffc15c,#f28a35);display:grid;place-items:center;font-weight:bold}.profile-head h3{margin:0}.profile-head small{color:var(--muted)}.profile-numbers{display:flex;gap:40px;border-top:1px solid var(--line);margin-top:17px;padding-top:14px}.profile-numbers b{display:block;font-size:17px}.profile-numbers small{color:var(--muted);font-size:10px}.profile-links{max-width:700px;margin-top:12px;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}.profile-links button{width:100%;padding:14px;background:none;border:0;border-bottom:1px solid var(--line);color:#eaf2f2;text-align:left;display:flex;justify-content:space-between}.modal-bg{position:fixed;inset:0;background:#061316cc;z-index:20;display:grid;place-items:center;padding:16px}.modal{width:min(100%,410px);background:#17343a;border:1px solid #3b6266;border-radius:17px;padding:19px;max-height:92vh;overflow:auto}.modal-head{display:flex;justify-content:space-between;align-items:center}.modal-head h3{margin:0}.close{background:none;border:0;color:white;font-size:22px}.modal label{display:block;color:#b8c9c8;font-size:11px;margin:15px 0}.modal input{margin-top:7px}.modal textarea{margin-top:7px;height:auto;min-height:70px;padding:10px 11px;resize:vertical}.modal .btn{width:100%}.modal .btn+.btn{margin-top:8px}.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#eaf5ee;color:#163a35;padding:11px 15px;border-radius:10px;z-index:30;font-weight:bold;font-size:11px;box-shadow:0 8px 30px #0006;max-width:90%;text-align:center}.mobile-nav{display:none}.foot{text-align:center;color:#58777b;font-size:9px;margin-top:22px}
 @media(max-width:820px){.wrap{grid-template-columns:1fr}.side{display:none}.hero:after{right:0}}
-@media(max-width:600px){header{height:60px;padding:0 13px}.wrap{padding:14px 12px 88px}.hero{padding:22px 18px;min-height:235px}.hero h1{font-size:28px}.hero:after{font-size:85px;right:-15px;top:105px;opacity:.15}.actions .btn{font-size:10px;padding:11px}.cards{grid-template-columns:1fr}.fields{grid-template-columns:1fr}.form{padding:16px}.filters{flex-direction:column}.mobile-nav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;bottom:0;left:0;right:0;background:#10272c;border-top:1px solid #2a474d;padding:7px 3px max(7px,env(safe-area-inset-bottom));z-index:10}.mobile-nav button{border:0;background:none;color:#779396;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:17px}.mobile-nav button.active{color:var(--yellow)}.mobile-nav small{font-size:8px}}
+@media(max-width:600px){header{height:60px;padding:0 13px}.wrap{padding:14px 12px 88px}.hero{padding:22px 18px;min-height:235px}.hero h1{font-size:28px}.hero:after{font-size:85px;right:-15px;top:105px;opacity:.15}.actions .btn{font-size:10px;padding:11px}.cards{grid-template-columns:1fr}.fields{grid-template-columns:1fr}.form{padding:16px}.filters{flex-direction:column}.filters2{grid-template-columns:1fr 1fr}.mobile-nav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;bottom:0;left:0;right:0;background:#10272c;border-top:1px solid #2a474d;padding:7px 3px max(7px,env(safe-area-inset-bottom));z-index:10}.mobile-nav button{border:0;background:none;color:#779396;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:17px}.mobile-nav button.active{color:var(--yellow)}.mobile-nav small{font-size:8px}}
 </style>
 </head>
 <body>
@@ -36,7 +37,7 @@ header{height:66px;padding:0 max(16px,calc((100vw - 1100px)/2));display:flex;ali
 <nav class="mobile-nav"><button data-page="home" class="active" data-action="nav">⌂<small>Bosh sahifa</small></button><button data-page="loads" data-action="nav">⌕<small>Yuklar</small></button><button data-page="post" data-action="nav">＋<small>E’lon</small></button><button data-page="messages" data-action="nav">▤<small>Xabarlar</small></button><button data-page="profile" data-action="nav">♙<small>Profil</small></button></nav>
 <div id="modal-root"></div><div id="toast-root"></div>
 <script>
-const CITY_LIST = ["Farg‘ona","Toshkent","Andijon","Namangan","Qo‘qon","Samarqand","Buxoro","Nukus"];
+const REGIONS = window.UZ_REGIONS || {};
 const VEHICLE_LIST = ["Labo","Gazel","Isuzu","Fura"];
 
 let loads = [];          // ochiq e'lonlar (serverdan)
@@ -52,6 +53,8 @@ let mineError = "";
 let editingId = null;
 let submitting = false;
 let offerSending = false;
+let formPickup = null;       // {lat, lng} — yuklash joyi (e'lon formasi)
+let offerLoc = null;         // {lat, lng} — haydovchi joylashuvi (taklif oynasi)
 
 const $ = id => document.getElementById(id);
 
@@ -99,6 +102,109 @@ async function api(path, options = {}) {
   return data;
 }
 
+/* ---------- Joylashuv ---------- */
+function askLocation() {
+  return new Promise((resolve, reject) => {
+    const lm = window.Telegram?.WebApp?.LocationManager;
+
+    const viaBrowser = () => {
+      if (!navigator.geolocation) {
+        reject(new Error("Joylashuv qo‘llab-quvvatlanmaydi"));
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        p => resolve({ lat: p.coords.latitude, lng: p.coords.longitude }),
+        () => reject(new Error("Joylashuvga ruxsat berilmadi. Telegram sozlamalaridan ruxsat bering")),
+        { enableHighAccuracy: true, timeout: 15000 }
+      );
+    };
+
+    if (!lm) { viaBrowser(); return; }
+    try {
+      lm.init(() => {
+        if (!lm.isInited) { viaBrowser(); return; }
+        lm.getLocation(loc => {
+          if (loc && typeof loc.latitude === "number") {
+            resolve({ lat: loc.latitude, lng: loc.longitude });
+          } else {
+            viaBrowser();
+          }
+        });
+      });
+    } catch (e) {
+      viaBrowser();
+    }
+  });
+}
+
+function openMap(lat, lng) {
+  const url = "https://www.google.com/maps?q=" + encodeURIComponent(lat + "," + lng);
+  const tg = window.Telegram?.WebApp;
+  if (tg && tg.openLink) tg.openLink(url); else window.open(url, "_blank");
+}
+
+function updateLocUi() {
+  const btn = $("locBtn");
+  const info = $("locInfo");
+  if (btn) {
+    btn.disabled = false;
+    btn.textContent = formPickup ? "📍 Joylashuvni yangilash" : "📍 Yuklash joyini yuborish";
+  }
+  if (info) {
+    info.innerHTML = formPickup
+      ? '✅ Joylashuv saqlandi <button type="button" class="link" data-action="clear-loc">O‘chirish</button>'
+      : "";
+  }
+}
+
+async function pickLocation() {
+  const btn = $("locBtn");
+  if (btn) { btn.disabled = true; btn.textContent = "Aniqlanmoqda..."; }
+  try {
+    formPickup = await askLocation();
+    toast("Joylashuv olindi");
+  } catch (e) {
+    toast(e.message || "Joylashuvni aniqlab bo‘lmadi");
+  }
+  updateLocUi();
+}
+
+async function pickOfferLocation() {
+  const btn = $("offerLocBtn");
+  if (btn) { btn.disabled = true; btn.textContent = "Aniqlanmoqda..."; }
+  try {
+    offerLoc = await askLocation();
+    toast("Joylashuv qo‘shildi");
+  } catch (e) {
+    toast(e.message || "Joylashuvni aniqlab bo‘lmadi");
+  }
+  if (btn) {
+    btn.disabled = false;
+    btn.textContent = offerLoc ? "✅ Joylashuv qo‘shildi (yangilash)" : "📍 Joylashuvimni qo‘shish";
+  }
+}
+
+/* ---------- Viloyat / tuman ---------- */
+function regionOptions(selected, placeholder) {
+  return '<option value="">' + safe(placeholder) + '</option>' +
+    Object.keys(REGIONS).map(r => `<option value="${safe(r)}" ${r === selected ? "selected" : ""}>${safe(r)}</option>`).join("");
+}
+
+function districtOptions(region, selected, placeholder) {
+  const list = REGIONS[region] || [];
+  return '<option value="">' + safe(placeholder) + '</option>' +
+    list.map(d => `<option value="${safe(d)}" ${d === selected ? "selected" : ""}>${safe(d)}</option>`).join("");
+}
+
+function onRegion(regionId, districtId, placeholder) {
+  const region = $(regionId).value;
+  const d = $(districtId);
+  const list = REGIONS[region] || [];
+  d.innerHTML = districtOptions(region, "", placeholder || "Tuman / shahar");
+  d.disabled = !list.length;
+}
+
+/* ---------- Sana, pul ---------- */
 function todayISO() {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -132,10 +238,15 @@ function statusLabel(s) {
 function normalizeLoad(r) {
   const price = r.price === null || r.price === undefined || r.price === "" ? null : Number(r.price);
   const weight = r.cargo_weight || r.cargo_volume || "";
+  const hasPin = r.pickup_lat != null && r.pickup_lng != null;
   return {
     id: r.id,
     from: r.from_city || "",
     to: r.to_city || "",
+    from_region: r.from_region || "",
+    from_district: r.from_district || "",
+    to_region: r.to_region || "",
+    to_district: r.to_district || "",
     cargo: r.cargo_name || "",
     weight: weight,
     cargo_weight: r.cargo_weight || "",
@@ -148,6 +259,9 @@ function normalizeLoad(r) {
     description: r.description || "",
     status: r.status || "open",
     created_at: r.created_at || "",
+    pickup_lat: hasPin ? Number(r.pickup_lat) : null,
+    pickup_lng: hasPin ? Number(r.pickup_lng) : null,
+    has_location: r.has_location === true || hasPin,
     mine: !!r.mine
   };
 }
@@ -178,18 +292,28 @@ function findLoad(id) {
   return [...loads, ...myLoads].find(x => String(x.id) === String(id));
 }
 
+function placeHtml(region, district, city, label, endCls) {
+  const main = district || region || city;
+  const sub = district && region ? region + " · " + label : label;
+  return `<div class="place"><b><i class="dot ${endCls}"></i>${safe(main)}</b><small>${safe(sub)}</small></div>`;
+}
+
 function routeHtml(l) {
-  return `<div class="route"><div class="place"><b><i class="dot"></i>${safe(l.from)}</b><small>Yuklash</small></div><div class="dash"></div><div class="place"><b><i class="dot end"></i>${safe(l.to)}</b><small>Yetkazish</small></div></div>`;
+  return `<div class="route">${placeHtml(l.from_region, l.from_district, l.from, "Yuklash", "")}<div class="dash"></div>${placeHtml(l.to_region, l.to_district, l.to, "Yetkazish", "end")}</div>`;
+}
+
+function tagsHtml(l) {
+  return `📦 ${safe(l.weight || "—")}　🚚 ${safe(l.vehicle || "—")}　◷ ${safe(fmtDate(l.date) || "—")}${l.has_location ? "　📍 Lokatsiya bor" : ""}`;
 }
 
 function card(l) {
   const fav = isFav(l.id);
   const open = l.status === "open";
-  return `<article class="load"><div class="load-top"><span>${l.mine ? '● Sizning e’loningiz' : '● Yangi e’lon'}</span><button class="heart ${fav ? 'on' : ''}" data-action="fav" data-id="${safe(l.id)}" aria-label="Sevimlilar">${fav ? '♥' : '♡'}</button></div>${routeHtml(l)}<h3>${safe(l.cargo)}</h3><div class="tags">📦 ${safe(l.weight || "—")}　🚚 ${safe(l.vehicle || "—")}　◷ ${safe(fmtDate(l.date) || "—")}</div><div class="bottom"><div><small>Taklif narxi</small><b>${safe(priceText(l))}</b></div>${l.mine ? `<span class="badge ${safe(l.status)}">${statusLabel(l.status)}</span>` : open ? `<button class="btn yellow mini" data-action="offer" data-id="${safe(l.id)}">Taklif berish</button>` : ""}</div><button class="details" data-action="details" data-id="${safe(l.id)}">Batafsil ma’lumot →</button></article>`;
+  return `<article class="load"><div class="load-top"><span>${l.mine ? '● Sizning e’loningiz' : '● Yangi e’lon'}</span><button class="heart ${fav ? 'on' : ''}" data-action="fav" data-id="${safe(l.id)}" aria-label="Sevimlilar">${fav ? '♥' : '♡'}</button></div>${routeHtml(l)}<h3>${safe(l.cargo)}</h3><div class="tags">${tagsHtml(l)}</div><div class="bottom"><div><small>Taklif narxi</small><b>${safe(priceText(l))}</b></div>${l.mine ? `<span class="badge ${safe(l.status)}">${statusLabel(l.status)}</span>` : open ? `<button class="btn yellow mini" data-action="offer" data-id="${safe(l.id)}">Taklif berish</button>` : ""}</div><button class="details" data-action="details" data-id="${safe(l.id)}">Batafsil ma’lumot →</button></article>`;
 }
 
 function myCard(l) {
-  return `<article class="load"><div class="load-top"><span>● Sizning e’loningiz</span><span class="badge ${safe(l.status)}">${statusLabel(l.status)}</span></div>${routeHtml(l)}<h3>${safe(l.cargo)}</h3><div class="tags">📦 ${safe(l.weight || "—")}　🚚 ${safe(l.vehicle || "—")}　◷ ${safe(fmtDate(l.date) || "—")}</div><div class="bottom"><div><small>Taklif narxi</small><b>${safe(priceText(l))}</b></div><button class="btn outline mini" data-action="details" data-id="${safe(l.id)}">Batafsil</button></div>${l.status === "open" ? `<div class="load-actions"><button class="btn yellow mini" data-action="edit" data-id="${safe(l.id)}">Tahrirlash</button><button class="btn outline mini" data-action="close-load" data-id="${safe(l.id)}">Yopish</button></div>` : ""}</article>`;
+  return `<article class="load"><div class="load-top"><span>● Sizning e’loningiz</span><span class="badge ${safe(l.status)}">${statusLabel(l.status)}</span></div>${routeHtml(l)}<h3>${safe(l.cargo)}</h3><div class="tags">${tagsHtml(l)}</div><div class="bottom"><div><small>Taklif narxi</small><b>${safe(priceText(l))}</b></div><button class="btn outline mini" data-action="details" data-id="${safe(l.id)}">Batafsil</button></div>${l.status === "open" ? `<div class="load-actions"><button class="btn yellow mini" data-action="edit" data-id="${safe(l.id)}">Tahrirlash</button><button class="btn outline mini" data-action="close-load" data-id="${safe(l.id)}">Yopish</button></div>` : ""}</article>`;
 }
 
 function errorBlock(msg, retryAction) {
@@ -281,7 +405,9 @@ function render() {
 
   if (currentPage === "loads") {
     m.innerHTML = title("YUKLAR BOZORI", "Mos yukni toping", "Yo‘nalish, yuk turi yoki mashina bo‘yicha qidiring.") +
-      `<div class="filters"><div class="search">⌕ <input id="q" placeholder="Farg‘ona, karton, Gazel..." oninput="filterLoads()"></div><div class="select">⚙ <select id="vf" onchange="filterLoads()"><option>Barchasi</option>${VEHICLE_LIST.map(v => `<option>${v}</option>`).join("")}</select></div></div><div id="results" class="cards"></div>`;
+      `<div class="filters"><div class="search">⌕ <input id="q" placeholder="Karton, sumka, Gazel..." oninput="filterLoads()"></div><div class="select">⚙ <select id="vf" onchange="filterLoads()"><option>Barchasi</option>${VEHICLE_LIST.map(v => `<option>${v}</option>`).join("")}</select></div></div>` +
+      `<div class="filters2"><div class="select"><select id="fr" onchange="onRegion('fr','fd','Tuman: barchasi');filterLoads()">${regionOptions("", "Qayerdan: viloyat")}</select></div><div class="select"><select id="fd" disabled onchange="filterLoads()"><option value="">Tuman: barchasi</option></select></div><div class="select"><select id="tr" onchange="onRegion('tr','td','Tuman: barchasi');filterLoads()">${regionOptions("", "Qayerga: viloyat")}</select></div><div class="select"><select id="td" disabled onchange="filterLoads()"><option value="">Tuman: barchasi</option></select></div></div>` +
+      `<div id="results" class="cards"></div>`;
     filterLoads();
   }
 
@@ -292,11 +418,19 @@ function render() {
     const priceVal = e && e.price && !e.negotiable ? fmtMoney(e.price).replace(/ /g, "") : "";
     const btnText = e ? "E’lonni saqlash" : "＋ E’lonni joylashtirish";
 
+    const fromReg = e ? e.from_region : "Farg‘ona";
+    const fromDis = e ? e.from_district : "";
+    const toReg = e ? e.to_region : "Toshkent shahri";
+    const toDis = e ? e.to_district : "";
+    const fromList = REGIONS[fromReg] || [];
+    const toList = REGIONS[toReg] || [];
+
     m.innerHTML = title(e ? "E’LONNI TAHRIRLASH" : "YANGI E’LON", e ? "E’loningizni tahrirlang" : "Yukingizni joylashtiring", "Ma’lumotlarni kiriting — mos haydovchilar siz bilan bog‘lanadi.") +
-      `<form class="form" onsubmit="createLoad(event)"><div class="section"><span class="num">01</span><div><b>Yo‘nalish</b><small>Yuk qayerdan qayerga boradi?</small></div></div><div class="fields"><label class="field">Qayerdan<select id="from">${opts(CITY_LIST, e ? e.from : "Farg‘ona")}</select></label><label class="field">Qayerga<select id="to">${opts(CITY_LIST, e ? e.to : "Toshkent")}</select></label></div><div class="section"><span class="num">02</span><div><b>Yuk ma’lumotlari</b><small>Yuk haqida aniqroq yozing</small></div></div><div class="fields"><label class="field">Yuk nomi<input id="cargo" required value="${e ? safe(e.cargo) : ""}" placeholder="Masalan: 40 quti sumka"></label><label class="field">Og‘irligi yoki hajmi<input id="weight" required value="${safe(weightVal)}" placeholder="800 kg yoki 3 m³"></label><label class="field">Mashina turi<select id="vehicle">${opts(VEHICLE_LIST, e ? e.vehicle : "Gazel")}</select></label><label class="field">Yuklash sanasi<input id="date" type="date" required></label></div><div class="section"><span class="num">03</span><div><b>Narx va aloqa</b><small>Haydovchi siz bilan bog‘lanishi uchun</small></div></div><div class="fields"><label class="field">Narx (so‘m)<input id="price" inputmode="numeric" placeholder="Masalan: 800000" value="${safe(priceVal)}" ${neg ? "disabled" : ""}></label><label class="field">Telefon raqam<input id="phone" required type="tel" value="${e ? safe(e.phone) : ""}" placeholder="+998 90 123 45 67"></label></div><label class="check"><input type="checkbox" id="neg" ${neg ? "checked" : ""} onchange="$('price').disabled=this.checked"> Narx kelishiladi</label><button class="btn yellow submit" type="submit">${btnText}</button>${e ? `<button class="btn outline submit" type="button" data-action="cancel-edit">Bekor qilish</button>` : ""}</form>`;
+      `<form class="form" onsubmit="createLoad(event)"><div class="section"><span class="num">01</span><div><b>Yo‘nalish</b><small>Yuk qayerdan qayerga boradi?</small></div></div><div class="fields"><label class="field">Qayerdan — viloyat<select id="fromRegion" onchange="onRegion('fromRegion','fromDistrict')">${regionOptions(fromReg, "Viloyatni tanlang")}</select></label><label class="field">Qayerdan — tuman / shahar<select id="fromDistrict" ${fromList.length ? "" : "disabled"}>${districtOptions(fromReg, fromDis, "Tuman / shahar")}</select></label><label class="field">Qayerga — viloyat<select id="toRegion" onchange="onRegion('toRegion','toDistrict')">${regionOptions(toReg, "Viloyatni tanlang")}</select></label><label class="field">Qayerga — tuman / shahar<select id="toDistrict" ${toList.length ? "" : "disabled"}>${districtOptions(toReg, toDis, "Tuman / shahar")}</select></label></div><div class="loc-row"><button type="button" class="btn outline" id="locBtn" data-action="pick-loc">📍 Yuklash joyini yuborish</button><span class="loc-info" id="locInfo"></span></div><p class="hint">Aniq joylashuv hammaga ko‘rinmaydi — taklif qabul qilingan haydovchiga botdan yuboriladi.</p><div class="section"><span class="num">02</span><div><b>Yuk ma’lumotlari</b><small>Yuk haqida aniqroq yozing</small></div></div><div class="fields"><label class="field">Yuk nomi<input id="cargo" required value="${e ? safe(e.cargo) : ""}" placeholder="Masalan: 40 quti sumka"></label><label class="field">Og‘irligi yoki hajmi<input id="weight" required value="${safe(weightVal)}" placeholder="800 kg yoki 3 m³"></label><label class="field">Mashina turi<select id="vehicle">${opts(VEHICLE_LIST, e ? e.vehicle : "Gazel")}</select></label><label class="field">Yuklash sanasi<input id="date" type="date" required></label></div><div class="section"><span class="num">03</span><div><b>Narx va aloqa</b><small>Haydovchi siz bilan bog‘lanishi uchun</small></div></div><div class="fields"><label class="field">Narx (so‘m)<input id="price" inputmode="numeric" placeholder="Masalan: 800000" value="${safe(priceVal)}" ${neg ? "disabled" : ""}></label><label class="field">Telefon raqam<input id="phone" required type="tel" value="${e ? safe(e.phone) : ""}" placeholder="+998 90 123 45 67"></label></div><label class="check"><input type="checkbox" id="neg" ${neg ? "checked" : ""} onchange="$('price').disabled=this.checked"> Narx kelishiladi</label><button class="btn yellow submit" type="submit">${btnText}</button>${e ? `<button class="btn outline submit" type="button" data-action="cancel-edit">Bekor qilish</button>` : ""}</form>`;
 
     $("date").min = todayISO();
     $("date").value = e && e.date ? e.date : todayISO();
+    updateLocUi();
   }
 
   if (currentPage === "mine") {
@@ -345,9 +479,18 @@ function filterLoads() {
 
   const q = ($("q")?.value || "").toLowerCase();
   const v = $("vf")?.value || "Barchasi";
+  const fr = $("fr")?.value || "";
+  const fd = $("fd")?.value || "";
+  const tr = $("tr")?.value || "";
+  const td = $("td")?.value || "";
+
   const a = loads.filter(l =>
     (`${l.from} ${l.to} ${l.cargo} ${l.vehicle}`).toLowerCase().includes(q) &&
-    (v === "Barchasi" || l.vehicle === v)
+    (v === "Barchasi" || l.vehicle === v) &&
+    (!fr || l.from_region === fr) &&
+    (!fd || l.from_district === fd) &&
+    (!tr || l.to_region === tr) &&
+    (!td || l.to_district === td)
   );
 
   box.innerHTML = a.length
@@ -370,15 +513,41 @@ async function createLoad(e) {
   const isVolume = /m³|m3|м³/i.test(weightText);
   const dateVal = $("date").value;
 
+  const fromRegion = $("fromRegion").value;
+  const fromDistrict = $("fromDistrict").value;
+  const toRegion = $("toRegion").value;
+  const toDistrict = $("toDistrict").value;
+
+  if (!Object.keys(REGIONS).length) {
+    toast("Viloyatlar ro‘yxati yuklanmadi. Sahifani yangilang");
+    return;
+  }
+  if (!fromRegion || !toRegion) {
+    toast("Qayerdan va qayerga viloyatini tanlang");
+    return;
+  }
+  if ((REGIONS[fromRegion] || []).length && !fromDistrict) {
+    toast("Yuklash tumani yoki shahrini tanlang");
+    return;
+  }
+  if ((REGIONS[toRegion] || []).length && !toDistrict) {
+    toast("Yetkazish tumani yoki shahrini tanlang");
+    return;
+  }
+
   const data = {
-    from_city: $("from").value.trim(),
-    to_city: $("to").value.trim(),
+    from_region: fromRegion,
+    from_district: fromDistrict,
+    to_region: toRegion,
+    to_district: toDistrict,
     cargo_name: $("cargo").value.trim(),
     vehicle_type: $("vehicle").value,
     load_date: dateVal,
     phone: $("phone").value.trim(),
     cargo_weight: isVolume ? null : weightText,
     cargo_volume: isVolume ? weightText : null,
+    pickup_lat: formPickup ? formPickup.lat : null,
+    pickup_lng: formPickup ? formPickup.lng : null,
     negotiable: neg
   };
 
@@ -413,6 +582,7 @@ async function createLoad(e) {
         body: JSON.stringify({ id: editing, action: "edit", ...data })
       });
       editingId = null;
+      formPickup = null;
       showPage("mine");
       toast("E’lon yangilandi");
     } else {
@@ -420,6 +590,7 @@ async function createLoad(e) {
         method: "POST",
         body: JSON.stringify(data)
       });
+      formPickup = null;
       showPage("mine");
       toast("Yuk e’loningiz bazaga saqlandi!");
     }
@@ -451,6 +622,8 @@ async function closeLoad(id) {
 
 function editLoad(id) {
   editingId = id;
+  const l = findLoad(id);
+  formPickup = l && l.pickup_lat != null ? { lat: l.pickup_lat, lng: l.pickup_lng } : null;
   showPage("post");
 }
 
@@ -465,7 +638,8 @@ function showFavorites() {
 function openOffer(id) {
   const l = findLoad(id);
   if (!l) return;
-  $("modal-root").innerHTML = `<div class="modal-bg" data-action="close-modal"><div class="modal"><div class="modal-head"><h3>Narx taklif qilish</h3><button class="close" data-action="close-modal">×</button></div><p class="hint">${safe(l.from)} → ${safe(l.to)} · ${safe(l.cargo)}</p><label>Taklif narxingiz (so‘m)<input id="offerPrice" inputmode="numeric" placeholder="Masalan: 750000"></label><label>Izoh (ixtiyoriy)<textarea id="offerMsg" maxlength="500" placeholder="Masalan: Ertaga ertalab yetkazib beraman"></textarea></label><button class="btn yellow" data-action="send-offer" data-id="${safe(id)}">Taklifni yuborish</button></div></div>`;
+  offerLoc = null;
+  $("modal-root").innerHTML = `<div class="modal-bg" data-action="close-modal"><div class="modal"><div class="modal-head"><h3>Narx taklif qilish</h3><button class="close" data-action="close-modal">×</button></div><p class="hint">${safe(l.from)} → ${safe(l.to)} · ${safe(l.cargo)}</p><label>Taklif narxingiz (so‘m)<input id="offerPrice" inputmode="numeric" placeholder="Masalan: 750000"></label><label>Izoh (ixtiyoriy)<textarea id="offerMsg" maxlength="500" placeholder="Masalan: Ertaga ertalab yetkazib beraman"></textarea></label><button type="button" class="btn outline" id="offerLocBtn" data-action="offer-loc">📍 Joylashuvimni qo‘shish</button><p class="hint">Joylashuvingiz faqat e’lon egasiga yuboriladi.</p><button class="btn yellow" data-action="send-offer" data-id="${safe(id)}">Taklifni yuborish</button></div></div>`;
 }
 
 async function sendOffer(id) {
@@ -486,11 +660,14 @@ async function sendOffer(id) {
   if (btn) { btn.disabled = true; btn.textContent = "Yuborilmoqda..."; }
 
   try {
+    const payload = { load_id: id, price: price, message: msg };
+    if (offerLoc) { payload.lat = offerLoc.lat; payload.lng = offerLoc.lng; }
     await api("/api/offers", {
       method: "POST",
-      body: JSON.stringify({ load_id: id, price: price, message: msg })
+      body: JSON.stringify(payload)
     });
     $("modal-root").innerHTML = "";
+    offerLoc = null;
     toast("Taklif yuborildi. E’lon egasiga xabar yuborildi");
   } catch (e) {
     toast(e.message || "Taklifni yuborishda xatolik");
@@ -510,7 +687,15 @@ function details(id) {
     ? `<button class="btn yellow" data-action="offer" data-id="${safe(id)}">Narx taklif qilish</button>`
     : "";
 
-  $("modal-root").innerHTML = `<div class="modal-bg" data-action="close-modal"><div class="modal"><div class="modal-head"><h3>Yuk tafsilotlari</h3><button class="close" data-action="close-modal">×</button></div><h3>${safe(l.from)} → ${safe(l.to)}</h3><p>${safe(l.cargo)}</p><p class="hint">Og‘irlik yoki hajm: ${safe(l.weight || "—")}<br>Mashina: ${safe(l.vehicle || "—")}<br>Narx: ${safe(priceText(l))}<br>Sana: ${safe(fmtDate(l.date) || "—")}<br>${phoneLine}${l.mine ? `<br>Holat: ${safe(statusLabel(l.status))}` : ""}</p>${offerBtn}</div></div>`;
+  let locLine = "";
+  let mapBtn = "";
+  if (l.mine && l.pickup_lat != null) {
+    mapBtn = `<button class="btn outline" data-action="map" data-lat="${l.pickup_lat}" data-lng="${l.pickup_lng}">📍 Yuklash joyini xaritada ko‘rish</button>`;
+  } else if (l.has_location) {
+    locLine = "<br>📍 Aniq joylashuv: taklif qabul qilingandan keyin botga yuboriladi";
+  }
+
+  $("modal-root").innerHTML = `<div class="modal-bg" data-action="close-modal"><div class="modal"><div class="modal-head"><h3>Yuk tafsilotlari</h3><button class="close" data-action="close-modal">×</button></div><h3>${safe(l.from)} → ${safe(l.to)}</h3><p>${safe(l.cargo)}</p><p class="hint">Og‘irlik yoki hajm: ${safe(l.weight || "—")}<br>Mashina: ${safe(l.vehicle || "—")}<br>Narx: ${safe(priceText(l))}<br>Sana: ${safe(fmtDate(l.date) || "—")}<br>${phoneLine}${locLine}${l.mine ? `<br>Holat: ${safe(statusLabel(l.status))}` : ""}</p>${mapBtn}${offerBtn}</div></div>`;
 }
 
 document.addEventListener("click", e => {
@@ -520,57 +705,33 @@ document.addEventListener("click", e => {
   const id = el.dataset.id;
 
   if (action === "nav") {
-    if (el.dataset.page === "post") editingId = null;
+    if (el.dataset.page === "post") { editingId = null; formPickup = null; }
     showPage(el.dataset.page);
   }
   else if (action === "fav") toggleFav(id);
   else if (action === "offer") openOffer(id);
   else if (action === "details") details(id);
   else if (action === "send-offer") sendOffer(id);
-  else if (action === "close-modal") $("modal-root").innerHTML = "";
+  else if (action === "close-modal") {
+    // faqat fon yoki × bosilganda yopiladi (oyna ichi bosilganda emas)
+    if (el.classList.contains("modal-bg") && e.target !== el) return;
+    $("modal-root").innerHTML = "";
+  }
   else if (action === "favs") showFavorites();
   else if (action === "edit") editLoad(id);
   else if (action === "close-load") closeLoad(id);
-  else if (action === "cancel-edit") { editingId = null; showPage("mine"); }
+  else if (action === "cancel-edit") { editingId = null; formPickup = null; showPage("mine"); }
   else if (action === "retry-loads") refreshPublic();
   else if (action === "retry-mine") { mineState = "loading"; render(); refreshMine(); }
+  else if (action === "pick-loc") pickLocation();
+  else if (action === "clear-loc") { formPickup = null; updateLocUi(); }
+  else if (action === "offer-loc") pickOfferLocation();
+  else if (action === "map") openMap(el.dataset.lat, el.dataset.lng);
   else if (action === "soon") toast(el.dataset.msg || "Tez orada qo‘shiladi");
 });
 
 render();
 if (currentPage === "home") refreshPublic();
-</script>
-
-<!-- SUPABASE CONNECTION (3-bosqichda olib tashlanadi) -->
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
-<script>
-const SUPABASE_URL =
-  'https://bzmeiipuzlhzibynuedo.supabase.co';
-
-const SUPABASE_KEY =
-  'sb_publishable_Gn0WI-7IdDYH7pYxq7T1wg_LwM6Bgon';
-
-const supabaseClient = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_KEY
-);
-
-// Ulanishni tekshirish
-async function checkSupabase() {
-  const { data, error } = await supabaseClient
-    .from('offers')
-    .select('*')
-    .limit(5);
-
-  if (error) {
-    console.error('Supabase xatosi:', error.message);
-  } else {
-    console.log('YUKWAY bazaga ulandi!', data);
-  }
-}
-
-checkSupabase();
 </script>
 <script>
 const tg = window.Telegram?.WebApp;
@@ -582,7 +743,6 @@ if (tg) {
   const user = tg.initDataUnsafe?.user;
 
   if (user) {
-    console.log("Yukway foydalanuvchisi:", user);
     document.querySelector(".avatar").textContent =
       user.first_name?.slice(0, 2).toUpperCase() || "YU";
   }
