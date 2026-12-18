@@ -44,7 +44,8 @@ header{height:auto;min-height:calc(66px + var(--tg-top));padding-top:var(--tg-to
 <div id="modal-root"></div><div id="toast-root"></div>
 <script>
 const REGIONS = window.UZ_REGIONS || {};
-const VEHICLE_LIST = ["Labo","Gazel","Isuzu","Fura","Sprinter","Hyundai","Xakozo"];
+const VEHICLE_LIST = ["Labo","Gazel","Isuzu","Fura","Sprinter","Hyundai"];
+const OTHER_VEHICLE = "Boshqa";   // ro'yxatda yo'q mashina — qo'lda yoziladi
 
 let loads = [];          // ochiq e'lonlar (serverdan)
 let myLoads = [];        // foydalanuvchining o'z e'lonlari
@@ -496,7 +497,7 @@ async function saveProfile() {
       method: "PATCH",
       body: JSON.stringify({
         phone: $("pfPhone").value.trim(),
-        vehicle_type: $("pfVehicle").value,
+        vehicle_type: readVehicle("pfVehicle", "pfVehicleOther"),
         plate_number: $("pfPlate").value.trim()
       })
     });
@@ -506,6 +507,32 @@ async function saveProfile() {
     toast(e.message || "Saqlashda xatolik");
   }
   if (btn) { btn.disabled = false; btn.textContent = "Saqlash"; }
+}
+
+function vehicleSelectOptions(current, withEmpty) {
+  const custom = !!current && !VEHICLE_LIST.includes(current);
+  let html = withEmpty ? '<option value="">Tanlang</option>' : "";
+  html += VEHICLE_LIST.map(v => `<option ${v === current ? "selected" : ""}>${safe(v)}</option>`).join("");
+  html += `<option ${custom ? "selected" : ""}>${OTHER_VEHICLE}</option>`;
+  return html;
+}
+
+function vehicleCustomValue(current) {
+  return current && !VEHICLE_LIST.includes(current) ? current : "";
+}
+
+function toggleOtherVehicle(selId, inputId) {
+  const inp = $(inputId);
+  if (!inp) return;
+  const other = $(selId).value === OTHER_VEHICLE;
+  inp.style.display = other ? "" : "none";
+  if (other) inp.focus();
+}
+
+function readVehicle(selId, inputId) {
+  const v = $(selId).value;
+  if (v === OTHER_VEHICLE) return ($(inputId).value || "").trim().slice(0, 40);
+  return v;
 }
 
 function title(k, t, d) {
@@ -538,7 +565,7 @@ function render() {
 
   if (currentPage === "loads") {
     m.innerHTML = title("YUKLAR BOZORI", "Mos yukni toping", "Yo‘nalish, yuk turi yoki mashina bo‘yicha qidiring.") +
-      `<div class="filters"><div class="search">⌕ <input id="q" placeholder="Karton, sumka, Gazel..." oninput="filterLoads()"></div><div class="select">⚙ <select id="vf" onchange="filterLoads()"><option>Barchasi</option>${VEHICLE_LIST.map(v => `<option>${v}</option>`).join("")}</select></div></div>` +
+      `<div class="filters"><div class="search">⌕ <input id="q" placeholder="Karton, sumka, Gazel..." oninput="filterLoads()"></div><div class="select">⚙ <select id="vf" onchange="filterLoads()"><option>Barchasi</option>${VEHICLE_LIST.map(v => `<option>${v}</option>`).join("")}<option>Boshqa</option></select></div></div>` +
       `<div class="filters2"><div class="select"><select id="fr" onchange="onRegion('fr','fd','Tuman: barchasi');filterLoads()">${regionOptions("", "Qayerdan: viloyat")}</select></div><div class="select"><select id="fd" disabled onchange="filterLoads()"><option value="">Tuman: barchasi</option></select></div><div class="select"><select id="tr" onchange="onRegion('tr','td','Tuman: barchasi');filterLoads()">${regionOptions("", "Qayerga: viloyat")}</select></div><div class="select"><select id="td" disabled onchange="filterLoads()"><option value="">Tuman: barchasi</option></select></div></div>` +
       `<div id="results" class="cards"></div>`;
     filterLoads();
@@ -559,7 +586,7 @@ function render() {
     const toList = REGIONS[toReg] || [];
 
     m.innerHTML = title(e ? "E’LONNI TAHRIRLASH" : "YANGI E’LON", e ? "E’loningizni tahrirlang" : "Yukingizni joylashtiring", "Ma’lumotlarni kiriting — mos haydovchilar siz bilan bog‘lanadi.") +
-      `<form class="form" onsubmit="createLoad(event)"><div class="section"><span class="num">01</span><div><b>Yo‘nalish</b><small>Yuk qayerdan qayerga boradi?</small></div></div><div class="fields"><label class="field">Qayerdan — viloyat<select id="fromRegion" onchange="onRegion('fromRegion','fromDistrict')">${regionOptions(fromReg, "Viloyatni tanlang")}</select></label><label class="field">Qayerdan — tuman / shahar<select id="fromDistrict" ${fromList.length ? "" : "disabled"}>${districtOptions(fromReg, fromDis, "Tuman / shahar")}</select></label><label class="field">Qayerga — viloyat<select id="toRegion" onchange="onRegion('toRegion','toDistrict')">${regionOptions(toReg, "Viloyatni tanlang")}</select></label><label class="field">Qayerga — tuman / shahar<select id="toDistrict" ${toList.length ? "" : "disabled"}>${districtOptions(toReg, toDis, "Tuman / shahar")}</select></label></div><div class="loc-row"><button type="button" class="btn outline" id="locBtn" data-action="pick-loc">📍 Yuklash joyini yuborish</button><span class="loc-info" id="locInfo"></span></div><p class="hint">Aniq joylashuv hammaga ko‘rinmaydi — taklif qabul qilingan haydovchiga botdan yuboriladi.</p><div class="section"><span class="num">02</span><div><b>Yuk ma’lumotlari</b><small>Yuk haqida aniqroq yozing</small></div></div><div class="fields"><label class="field">Yuk nomi<input id="cargo" required value="${e ? safe(e.cargo) : ""}" placeholder="Masalan: 40 quti sumka"></label><label class="field">Og‘irligi yoki hajmi<input id="weight" required value="${safe(weightVal)}" placeholder="800 kg yoki 3 m³"></label><label class="field">Mashina turi<select id="vehicle">${opts(VEHICLE_LIST, e ? e.vehicle : "Gazel")}</select></label><label class="field">Yuklash sanasi<input id="date" type="date" required></label></div><div class="section"><span class="num">03</span><div><b>Narx va aloqa</b><small>Haydovchi siz bilan bog‘lanishi uchun</small></div></div><div class="fields"><label class="field">Narx (so‘m)<input id="price" inputmode="numeric" placeholder="Masalan: 800000" value="${safe(priceVal)}" ${neg ? "disabled" : ""}></label><label class="field">Telefon raqam<input id="phone" required type="tel" value="${e ? safe(e.phone) : safe(myProfile.phone || "")}" placeholder="+998 90 123 45 67"></label></div><label class="check"><input type="checkbox" id="neg" ${neg ? "checked" : ""} onchange="$('price').disabled=this.checked"> Narx kelishiladi</label><button class="btn yellow submit" type="submit">${btnText}</button>${e ? `<button class="btn outline submit" type="button" data-action="cancel-edit">Bekor qilish</button>` : ""}</form>`;
+      `<form class="form" onsubmit="createLoad(event)"><div class="section"><span class="num">01</span><div><b>Yo‘nalish</b><small>Yuk qayerdan qayerga boradi?</small></div></div><div class="fields"><label class="field">Qayerdan — viloyat<select id="fromRegion" onchange="onRegion('fromRegion','fromDistrict')">${regionOptions(fromReg, "Viloyatni tanlang")}</select></label><label class="field">Qayerdan — tuman / shahar<select id="fromDistrict" ${fromList.length ? "" : "disabled"}>${districtOptions(fromReg, fromDis, "Tuman / shahar")}</select></label><label class="field">Qayerga — viloyat<select id="toRegion" onchange="onRegion('toRegion','toDistrict')">${regionOptions(toReg, "Viloyatni tanlang")}</select></label><label class="field">Qayerga — tuman / shahar<select id="toDistrict" ${toList.length ? "" : "disabled"}>${districtOptions(toReg, toDis, "Tuman / shahar")}</select></label></div><div class="loc-row"><button type="button" class="btn outline" id="locBtn" data-action="pick-loc">📍 Yuklash joyini yuborish</button><span class="loc-info" id="locInfo"></span></div><p class="hint">Aniq joylashuv hammaga ko‘rinmaydi — taklif qabul qilingan haydovchiga botdan yuboriladi.</p><div class="section"><span class="num">02</span><div><b>Yuk ma’lumotlari</b><small>Yuk haqida aniqroq yozing</small></div></div><div class="fields"><label class="field">Yuk nomi<input id="cargo" required value="${e ? safe(e.cargo) : ""}" placeholder="Masalan: 40 quti sumka"></label><label class="field">Og‘irligi yoki hajmi<input id="weight" required value="${safe(weightVal)}" placeholder="800 kg yoki 3 m³"></label><label class="field">Mashina turi<select id="vehicle" onchange="toggleOtherVehicle('vehicle','vehicleOther')">${vehicleSelectOptions(e ? e.vehicle : "Gazel", false)}</select><input id="vehicleOther" maxlength="40" placeholder="Mashina nomini yozing" value="${safe(vehicleCustomValue(e ? e.vehicle : ""))}" style="${vehicleCustomValue(e ? e.vehicle : "") ? "" : "display:none"}"></label><label class="field">Yuklash sanasi<input id="date" type="date" required></label></div><div class="section"><span class="num">03</span><div><b>Narx va aloqa</b><small>Haydovchi siz bilan bog‘lanishi uchun</small></div></div><div class="fields"><label class="field">Narx (so‘m)<input id="price" inputmode="numeric" placeholder="Masalan: 800000" value="${safe(priceVal)}" ${neg ? "disabled" : ""}></label><label class="field">Telefon raqam<input id="phone" required type="tel" value="${e ? safe(e.phone) : safe(myProfile.phone || "")}" placeholder="+998 90 123 45 67"></label></div><label class="check"><input type="checkbox" id="neg" ${neg ? "checked" : ""} onchange="$('price').disabled=this.checked"> Narx kelishiladi</label><button class="btn yellow submit" type="submit">${btnText}</button>${e ? `<button class="btn outline submit" type="button" data-action="cancel-edit">Bekor qilish</button>` : ""}</form>`;
 
     $("date").min = todayISO();
     $("date").value = e && e.date ? e.date : todayISO();
@@ -596,7 +623,7 @@ function render() {
 
   if (currentPage === "profile") {
     m.innerHTML = title("SHAXSIY KABINET", "Mening profilim", "Bitta profil orqali yuk beruvchi ham, haydovchi ham bo‘ling.") +
-      `<div class="profile"><div class="profile-head"><div class="profile-avatar">YU</div><div><h3>${safe(getUserName() || "Yukway foydalanuvchisi")}</h3><small>Telegram profili</small></div></div><div class="profile-numbers"><div><b>${myLoads.length}</b><small>Mening e’lonlarim</small></div><div><b>${favorites.length}</b><small>Sevimlilar</small></div><div><b>—</b><small>Reyting</small></div></div></div><div class="profile" style="margin-top:12px"><div class="section"><span class="num">🚚</span><div><b>Haydovchi ma’lumotlari</b><small>Yuk egasi taklifingizda mashinangizni ko‘radi</small></div></div><div class="fields"><label class="field">Mashina turi<select id="pfVehicle"><option value="">Tanlang</option>${VEHICLE_LIST.map(v => `<option ${v === myProfile.vehicle_type ? "selected" : ""}>${v}</option>`).join("")}</select></label><label class="field">Davlat raqami<input id="pfPlate" maxlength="15" value="${safe(myProfile.plate_number || "")}" placeholder="01 A 123 BC"></label><label class="field">Telefon raqam<input id="pfPhone" type="tel" value="${safe(myProfile.phone || "")}" placeholder="+998 90 123 45 67"></label></div><button class="btn yellow submit" data-action="save-profile">Saqlash</button></div><div class="profile-links"><button data-action="nav" data-page="mine">▣　Mening e’lonlarim <span>→</span></button><button data-action="nav" data-page="loads">⌕　Yuklarni ko‘rish <span>→</span></button><button data-action="nav" data-page="messages">▤　Mening takliflarim <span>→</span></button><button data-action="favs">♥　Sevimlilar <span>→</span></button><button data-action="soon" data-msg="Sozlamalar keyingi bosqichda qo‘shiladi">⚙　Sozlamalar <span>→</span></button><button data-action="soon" data-msg="Yordam bo‘limi keyingi bosqichda">?　Yordam markazi <span>→</span></button></div>`;
+      `<div class="profile"><div class="profile-head"><div class="profile-avatar">YU</div><div><h3>${safe(getUserName() || "Yukway foydalanuvchisi")}</h3><small>Telegram profili</small></div></div><div class="profile-numbers"><div><b>${myLoads.length}</b><small>Mening e’lonlarim</small></div><div><b>${favorites.length}</b><small>Sevimlilar</small></div><div><b>—</b><small>Reyting</small></div></div></div><div class="profile" style="margin-top:12px"><div class="section"><span class="num">🚚</span><div><b>Haydovchi ma’lumotlari</b><small>Yuk egasi taklifingizda mashinangizni ko‘radi</small></div></div><div class="fields"><label class="field">Mashina turi<select id="pfVehicle" onchange="toggleOtherVehicle('pfVehicle','pfVehicleOther')">${vehicleSelectOptions(myProfile.vehicle_type || "", true)}</select><input id="pfVehicleOther" maxlength="40" placeholder="Mashina nomini yozing" value="${safe(vehicleCustomValue(myProfile.vehicle_type || ""))}" style="${vehicleCustomValue(myProfile.vehicle_type || "") ? "" : "display:none"}"></label><label class="field">Davlat raqami<input id="pfPlate" maxlength="15" value="${safe(myProfile.plate_number || "")}" placeholder="01 A 123 BC"></label><label class="field">Telefon raqam<input id="pfPhone" type="tel" value="${safe(myProfile.phone || "")}" placeholder="+998 90 123 45 67"></label></div><button class="btn yellow submit" data-action="save-profile">Saqlash</button></div><div class="profile-links"><button data-action="nav" data-page="mine">▣　Mening e’lonlarim <span>→</span></button><button data-action="nav" data-page="loads">⌕　Yuklarni ko‘rish <span>→</span></button><button data-action="nav" data-page="messages">▤　Mening takliflarim <span>→</span></button><button data-action="favs">♥　Sevimlilar <span>→</span></button><button data-action="soon" data-msg="Sozlamalar keyingi bosqichda qo‘shiladi">⚙　Sozlamalar <span>→</span></button><button data-action="soon" data-msg="Yordam bo‘limi keyingi bosqichda">?　Yordam markazi <span>→</span></button></div>`;
   }
 }
 
@@ -628,7 +655,7 @@ function filterLoads() {
 
   const a = loads.filter(l =>
     (`${l.from} ${l.to} ${l.cargo} ${l.vehicle}`).toLowerCase().includes(q) &&
-    (v === "Barchasi" || l.vehicle === v) &&
+    (v === "Barchasi" || (v === OTHER_VEHICLE ? !VEHICLE_LIST.includes(l.vehicle) : l.vehicle === v)) &&
     (!fr || l.from_region === fr) &&
     (!fd || l.from_district === fd) &&
     (!tr || l.to_region === tr) &&
@@ -683,7 +710,7 @@ async function createLoad(e) {
     to_region: toRegion,
     to_district: toDistrict,
     cargo_name: $("cargo").value.trim(),
-    vehicle_type: $("vehicle").value,
+    vehicle_type: readVehicle("vehicle", "vehicleOther"),
     load_date: dateVal,
     phone: $("phone").value.trim(),
     cargo_weight: isVolume ? null : weightText,
@@ -695,6 +722,10 @@ async function createLoad(e) {
 
   if (!data.cargo_name || !weightText || !data.phone || !dateVal) {
     toast("Barcha majburiy maydonlarni to‘ldiring");
+    return;
+  }
+  if (!data.vehicle_type) {
+    toast("Mashina nomini yozing");
     return;
   }
 
