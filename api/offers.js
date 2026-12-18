@@ -37,14 +37,11 @@ function getAppUrl(req) {
 }
 
 // Xabar ostidagi mini-app tugmasi
-function appButton(req, label, query) {
+function appButton(req, label, query, topRows) {
   const base = getAppUrl(req);
-  if (!base) return {};
-  return {
-    reply_markup: {
-      inline_keyboard: [[{ text: label, web_app: { url: `${base}/?${query}` } }]]
-    }
-  };
+  const rows = Array.isArray(topRows) ? [...topRows] : [];
+  if (base) rows.push([{ text: label, web_app: { url: `${base}/?${query}` } }]);
+  return rows.length ? { reply_markup: { inline_keyboard: rows } } : {};
 }
 
 async function notifyDriver(chatId, text, extra) {
@@ -287,10 +284,18 @@ module.exports = async (req, res) => {
             (driverLat !== null ? "\n📍 Haydovchi joylashuvi pastda" : "") +
             "\n\nYukway.uz";
 
+          // Webhook yoqilgan bo'lsa, Telegram'ning o'zida bir bosishda javob berish tugmalari
+          const offerId = rows?.[0]?.id;
+          const quick = (process.env.TELEGRAM_WEBHOOK_SECRET || "").trim() && offerId
+            ? [[
+                { text: "✅ Qabul qilish", callback_data: `oa:${offerId}` },
+                { text: "❌ Rad etish", callback_data: `or:${offerId}` }
+              ]]
+            : [];
           notified = await sendMessage(
             chatId,
             text,
-            appButton(req, "📋 Ko‘rish va javob berish", `offers=${loadId}`)
+            appButton(req, "📋 Ko‘rish va javob berish", `offers=${loadId}`, quick)
           );
           if (notified && driverLat !== null) {
             await sendLocation(chatId, driverLat, driverLng);
