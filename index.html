@@ -62,6 +62,7 @@ let offerSending = false;
 let myOffers = [];       // haydovchining bergan takliflari
 let offersState = "idle";
 let offersError = "";
+let myProfile = {};      // haydovchi profili (telefon, mashina, raqam)
 let formPickup = null;       // {lat, lng} — yuklash joyi (e'lon formasi)
 let offerLoc = null;         // {lat, lng} — haydovchi joylashuvi (taklif oynasi)
 
@@ -342,6 +343,7 @@ function showPage(p) {
     refreshPublic();
   } else if (p === "mine" || p === "profile") {
     refreshMine();
+    if (p === "profile") refreshProfile();
     render();
   } else if (p === "messages") {
     refreshOffers();
@@ -437,10 +439,13 @@ function offerItem(o, loadId, canAct) {
   const loc = o.driver_location
     ? `<div class="offer-map"><button class="btn outline mini" data-action="map" data-lat="${o.driver_location.lat}" data-lng="${o.driver_location.lng}">📍 Haydovchi joylashuvi</button></div>`
     : "";
+  const car = [o.vehicle_type, o.plate_number].filter(Boolean).join(" · ");
+  const dinfo = (car ? `<p class="hint">🚚 ${safe(car)}</p>` : "") +
+    (o.driver_phone ? `<p class="hint">📞 <a class="phone-link" href="tel:${safe(o.driver_phone)}">${safe(o.driver_phone)}</a></p>` : "");
   const acts = (o.status === "pending" && canAct)
     ? `<div class="offer-btns"><button class="btn yellow mini" data-action="offer-accept" data-id="${safe(o.id)}" data-load="${safe(loadId)}">Qabul qilish</button><button class="btn outline mini" data-action="offer-reject" data-id="${safe(o.id)}" data-load="${safe(loadId)}">Rad etish</button></div>`
     : "";
-  return `<div class="offer-item"><div class="offer-row"><span>${safe(o.driver_name || "Haydovchi")}</span><span class="badge ${safe(o.status)}">${offerStatusLabel(o.status)}</span></div><p><b>${fmtMoney(o.price)} so‘m</b></p>${o.message ? `<p class="hint">${safe(o.message)}</p>` : ""}${loc}${acts}</div>`;
+  return `<div class="offer-item"><div class="offer-row"><span>${safe(o.driver_name || "Haydovchi")}</span><span class="badge ${safe(o.status)}">${offerStatusLabel(o.status)}</span></div><p><b>${fmtMoney(o.price)} so‘m</b></p>${dinfo}${o.message ? `<p class="hint">${safe(o.message)}</p>` : ""}${loc}${acts}</div>`;
 }
 
 async function loadOffersInto(id) {
@@ -473,6 +478,34 @@ async function decideOffer(offerId, loadId, action) {
   } catch (e) {
     toast(e.message || "Xatolik");
   }
+}
+
+async function refreshProfile() {
+  try {
+    const data = await api("/api/profile");
+    myProfile = data.profile || {};
+  } catch (e) {}
+  if (currentPage === "profile") render();
+}
+
+async function saveProfile() {
+  const btn = document.querySelector('[data-action="save-profile"]');
+  if (btn) { btn.disabled = true; btn.textContent = "Saqlanmoqda..."; }
+  try {
+    const data = await api("/api/profile", {
+      method: "PATCH",
+      body: JSON.stringify({
+        phone: $("pfPhone").value.trim(),
+        vehicle_type: $("pfVehicle").value,
+        plate_number: $("pfPlate").value.trim()
+      })
+    });
+    myProfile = data.profile || myProfile;
+    toast("Ma’lumotlar saqlandi");
+  } catch (e) {
+    toast(e.message || "Saqlashda xatolik");
+  }
+  if (btn) { btn.disabled = false; btn.textContent = "Saqlash"; }
 }
 
 function title(k, t, d) {
@@ -526,7 +559,7 @@ function render() {
     const toList = REGIONS[toReg] || [];
 
     m.innerHTML = title(e ? "E’LONNI TAHRIRLASH" : "YANGI E’LON", e ? "E’loningizni tahrirlang" : "Yukingizni joylashtiring", "Ma’lumotlarni kiriting — mos haydovchilar siz bilan bog‘lanadi.") +
-      `<form class="form" onsubmit="createLoad(event)"><div class="section"><span class="num">01</span><div><b>Yo‘nalish</b><small>Yuk qayerdan qayerga boradi?</small></div></div><div class="fields"><label class="field">Qayerdan — viloyat<select id="fromRegion" onchange="onRegion('fromRegion','fromDistrict')">${regionOptions(fromReg, "Viloyatni tanlang")}</select></label><label class="field">Qayerdan — tuman / shahar<select id="fromDistrict" ${fromList.length ? "" : "disabled"}>${districtOptions(fromReg, fromDis, "Tuman / shahar")}</select></label><label class="field">Qayerga — viloyat<select id="toRegion" onchange="onRegion('toRegion','toDistrict')">${regionOptions(toReg, "Viloyatni tanlang")}</select></label><label class="field">Qayerga — tuman / shahar<select id="toDistrict" ${toList.length ? "" : "disabled"}>${districtOptions(toReg, toDis, "Tuman / shahar")}</select></label></div><div class="loc-row"><button type="button" class="btn outline" id="locBtn" data-action="pick-loc">📍 Yuklash joyini yuborish</button><span class="loc-info" id="locInfo"></span></div><p class="hint">Aniq joylashuv hammaga ko‘rinmaydi — taklif qabul qilingan haydovchiga botdan yuboriladi.</p><div class="section"><span class="num">02</span><div><b>Yuk ma’lumotlari</b><small>Yuk haqida aniqroq yozing</small></div></div><div class="fields"><label class="field">Yuk nomi<input id="cargo" required value="${e ? safe(e.cargo) : ""}" placeholder="Masalan: 40 quti sumka"></label><label class="field">Og‘irligi yoki hajmi<input id="weight" required value="${safe(weightVal)}" placeholder="800 kg yoki 3 m³"></label><label class="field">Mashina turi<select id="vehicle">${opts(VEHICLE_LIST, e ? e.vehicle : "Gazel")}</select></label><label class="field">Yuklash sanasi<input id="date" type="date" required></label></div><div class="section"><span class="num">03</span><div><b>Narx va aloqa</b><small>Haydovchi siz bilan bog‘lanishi uchun</small></div></div><div class="fields"><label class="field">Narx (so‘m)<input id="price" inputmode="numeric" placeholder="Masalan: 800000" value="${safe(priceVal)}" ${neg ? "disabled" : ""}></label><label class="field">Telefon raqam<input id="phone" required type="tel" value="${e ? safe(e.phone) : ""}" placeholder="+998 90 123 45 67"></label></div><label class="check"><input type="checkbox" id="neg" ${neg ? "checked" : ""} onchange="$('price').disabled=this.checked"> Narx kelishiladi</label><button class="btn yellow submit" type="submit">${btnText}</button>${e ? `<button class="btn outline submit" type="button" data-action="cancel-edit">Bekor qilish</button>` : ""}</form>`;
+      `<form class="form" onsubmit="createLoad(event)"><div class="section"><span class="num">01</span><div><b>Yo‘nalish</b><small>Yuk qayerdan qayerga boradi?</small></div></div><div class="fields"><label class="field">Qayerdan — viloyat<select id="fromRegion" onchange="onRegion('fromRegion','fromDistrict')">${regionOptions(fromReg, "Viloyatni tanlang")}</select></label><label class="field">Qayerdan — tuman / shahar<select id="fromDistrict" ${fromList.length ? "" : "disabled"}>${districtOptions(fromReg, fromDis, "Tuman / shahar")}</select></label><label class="field">Qayerga — viloyat<select id="toRegion" onchange="onRegion('toRegion','toDistrict')">${regionOptions(toReg, "Viloyatni tanlang")}</select></label><label class="field">Qayerga — tuman / shahar<select id="toDistrict" ${toList.length ? "" : "disabled"}>${districtOptions(toReg, toDis, "Tuman / shahar")}</select></label></div><div class="loc-row"><button type="button" class="btn outline" id="locBtn" data-action="pick-loc">📍 Yuklash joyini yuborish</button><span class="loc-info" id="locInfo"></span></div><p class="hint">Aniq joylashuv hammaga ko‘rinmaydi — taklif qabul qilingan haydovchiga botdan yuboriladi.</p><div class="section"><span class="num">02</span><div><b>Yuk ma’lumotlari</b><small>Yuk haqida aniqroq yozing</small></div></div><div class="fields"><label class="field">Yuk nomi<input id="cargo" required value="${e ? safe(e.cargo) : ""}" placeholder="Masalan: 40 quti sumka"></label><label class="field">Og‘irligi yoki hajmi<input id="weight" required value="${safe(weightVal)}" placeholder="800 kg yoki 3 m³"></label><label class="field">Mashina turi<select id="vehicle">${opts(VEHICLE_LIST, e ? e.vehicle : "Gazel")}</select></label><label class="field">Yuklash sanasi<input id="date" type="date" required></label></div><div class="section"><span class="num">03</span><div><b>Narx va aloqa</b><small>Haydovchi siz bilan bog‘lanishi uchun</small></div></div><div class="fields"><label class="field">Narx (so‘m)<input id="price" inputmode="numeric" placeholder="Masalan: 800000" value="${safe(priceVal)}" ${neg ? "disabled" : ""}></label><label class="field">Telefon raqam<input id="phone" required type="tel" value="${e ? safe(e.phone) : safe(myProfile.phone || "")}" placeholder="+998 90 123 45 67"></label></div><label class="check"><input type="checkbox" id="neg" ${neg ? "checked" : ""} onchange="$('price').disabled=this.checked"> Narx kelishiladi</label><button class="btn yellow submit" type="submit">${btnText}</button>${e ? `<button class="btn outline submit" type="button" data-action="cancel-edit">Bekor qilish</button>` : ""}</form>`;
 
     $("date").min = todayISO();
     $("date").value = e && e.date ? e.date : todayISO();
@@ -563,7 +596,7 @@ function render() {
 
   if (currentPage === "profile") {
     m.innerHTML = title("SHAXSIY KABINET", "Mening profilim", "Bitta profil orqali yuk beruvchi ham, haydovchi ham bo‘ling.") +
-      `<div class="profile"><div class="profile-head"><div class="profile-avatar">YU</div><div><h3>${safe(getUserName() || "Yukway foydalanuvchisi")}</h3><small>Telegram profili</small></div></div><div class="profile-numbers"><div><b>${myLoads.length}</b><small>Mening e’lonlarim</small></div><div><b>${favorites.length}</b><small>Sevimlilar</small></div><div><b>—</b><small>Reyting</small></div></div></div><div class="profile-links"><button data-action="nav" data-page="mine">▣　Mening e’lonlarim <span>→</span></button><button data-action="nav" data-page="loads">⌕　Yuklarni ko‘rish <span>→</span></button><button data-action="nav" data-page="messages">▤　Mening takliflarim <span>→</span></button><button data-action="favs">♥　Sevimlilar <span>→</span></button><button data-action="soon" data-msg="Sozlamalar keyingi bosqichda qo‘shiladi">⚙　Sozlamalar <span>→</span></button><button data-action="soon" data-msg="Yordam bo‘limi keyingi bosqichda">?　Yordam markazi <span>→</span></button></div>`;
+      `<div class="profile"><div class="profile-head"><div class="profile-avatar">YU</div><div><h3>${safe(getUserName() || "Yukway foydalanuvchisi")}</h3><small>Telegram profili</small></div></div><div class="profile-numbers"><div><b>${myLoads.length}</b><small>Mening e’lonlarim</small></div><div><b>${favorites.length}</b><small>Sevimlilar</small></div><div><b>—</b><small>Reyting</small></div></div></div><div class="profile" style="margin-top:12px"><div class="section"><span class="num">🚚</span><div><b>Haydovchi ma’lumotlari</b><small>Yuk egasi taklifingizda mashinangizni ko‘radi</small></div></div><div class="fields"><label class="field">Mashina turi<select id="pfVehicle"><option value="">Tanlang</option>${VEHICLE_LIST.map(v => `<option ${v === myProfile.vehicle_type ? "selected" : ""}>${v}</option>`).join("")}</select></label><label class="field">Davlat raqami<input id="pfPlate" maxlength="15" value="${safe(myProfile.plate_number || "")}" placeholder="01 A 123 BC"></label><label class="field">Telefon raqam<input id="pfPhone" type="tel" value="${safe(myProfile.phone || "")}" placeholder="+998 90 123 45 67"></label></div><button class="btn yellow submit" data-action="save-profile">Saqlash</button></div><div class="profile-links"><button data-action="nav" data-page="mine">▣　Mening e’lonlarim <span>→</span></button><button data-action="nav" data-page="loads">⌕　Yuklarni ko‘rish <span>→</span></button><button data-action="nav" data-page="messages">▤　Mening takliflarim <span>→</span></button><button data-action="favs">♥　Sevimlilar <span>→</span></button><button data-action="soon" data-msg="Sozlamalar keyingi bosqichda qo‘shiladi">⚙　Sozlamalar <span>→</span></button><button data-action="soon" data-msg="Yordam bo‘limi keyingi bosqichda">?　Yordam markazi <span>→</span></button></div>`;
   }
 }
 
@@ -836,6 +869,7 @@ document.addEventListener("click", e => {
   else if (action === "clear-loc") { formPickup = null; updateLocUi(); }
   else if (action === "offer-loc") pickOfferLocation();
   else if (action === "map") openMap(el.dataset.lat, el.dataset.lng);
+  else if (action === "save-profile") saveProfile();
   else if (action === "load-offers") openLoadOffers(id);
   else if (action === "offer-accept") decideOffer(id, el.dataset.load, "accept");
   else if (action === "offer-reject") decideOffer(id, el.dataset.load, "reject");
@@ -859,6 +893,7 @@ async function handleDeepLink() {
 }
 
 render();
+refreshProfile();
 {
   const dl = new URLSearchParams(location.search);
   if (dl.get("offers") || dl.get("page") === "offers") handleDeepLink();
