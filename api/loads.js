@@ -1,4 +1,4 @@
-const { verifyTelegramResult, getBotInfo } = require("../lib/telegram");
+const { verifyTelegramResult, getBotInfo, escapeHtml, formatMoney, sendMessage } = require("../lib/telegram");
 const { db, findProfile, getOrCreateProfile, UUID_RE } = require("../lib/db");
 
 function parseBody(req) {
@@ -104,6 +104,37 @@ function validateLoadFields(f) {
   }
   if (f.price !== null) f.price = Math.round(f.price);
   return null;
+}
+
+// Yangi e'lonni Telegram kanalga joylaydi (CHANNEL_ID o'rnatilgan bo'lsa)
+async function postToChannel(load) {
+  const channel = (process.env.CHANNEL_ID || "").trim();
+  if (!channel) return;
+
+  let bot = (process.env.BOT_USERNAME || "").trim().replace(/^@/, "");
+  if (!bot) {
+    const info = await getBotInfo();
+    bot = info && info.username;
+  }
+
+  const weight = load.cargo_weight || load.cargo_volume || "";
+  const price = load.negotiable || !load.price
+    ? "Kelishiladi"
+    : `${formatMoney(load.price)} so‘m`;
+
+  const text =
+    "🚚 <b>Yangi yuk</b>\n" +
+    `📍 ${escapeHtml(load.from_city)} → ${escapeHtml(load.to_city)}\n` +
+    `📦 ${escapeHtml(load.cargo_name)}${weight ? " · " + escapeHtml(weight) : ""}\n` +
+    `🚛 ${escapeHtml(load.vehicle_type)}\n` +
+    `📅 ${escapeHtml(load.load_date)}\n` +
+    `💰 ${escapeHtml(price)}`;
+
+  const extra = bot
+    ? { reply_markup: { inline_keyboard: [[{ text: "📨 Taklif berish", url: `https://t.me/${bot}?start=load_${load.id}` }]] } }
+    : {};
+
+  await sendMessage(channel, text, extra);
 }
 
 module.exports = async (req, res) => {
@@ -223,6 +254,12 @@ module.exports = async (req, res) => {
             body: JSON.stringify({ phone: fields.phone })
           });
         } catch (e) {}
+      }
+
+      try {
+        await postToChannel(rows[0]);
+      } catch (e) {
+        console.error("Kanalga yuborishda xato:", e.message);
       }
 
       return res.status(201).json({
