@@ -1,4 +1,6 @@
-const { verifyTelegramResult, getBotInfo, escapeHtml, formatMoney, sendMessage } = require("../lib/telegram");
+const {
+  verifyTelegramResult, getBotInfo, escapeHtml, formatMoney, sendMessage, sendLocation
+} = require("../lib/telegram");
 const { db, findProfile, getOrCreateProfile, UUID_RE } = require("../lib/db");
 
 function parseBody(req) {
@@ -14,6 +16,12 @@ function parseBody(req) {
 
 function clean(v, max = 200) {
   return String(v ?? "").trim().slice(0, max);
+}
+
+function coord(v, min, max) {
+  if (v === undefined || v === null || v === "") return null;
+  const n = Number(v);
+  return Number.isFinite(n) && n >= min && n <= max ? n : null;
 }
 
 async function notifyDriver(chatId, text) {
@@ -78,7 +86,7 @@ module.exports = async (req, res) => {
         const loadIds = [...new Set(rows.map(r => r.load_id))].filter(Boolean);
         const loads = loadIds.length
           ? await db(
-              `loads?id=in.(${loadIds.join(",")})&select=id,from_city,to_city,cargo_name,load_date,status,phone`
+              `loads?id=in.(${loadIds.join(",")})&select=id,from_city,to_city,cargo_name,load_date,status,phone,pickup_lat,pickup_lng`
             )
           : [];
         const loadMap = new Map((loads || []).map(l => [l.id, l]));
@@ -86,6 +94,7 @@ module.exports = async (req, res) => {
         const offers = rows.map(o => {
           const l = loadMap.get(o.load_id) || null;
           const accepted = o.status === "accepted";
+          const hasPin = accepted && l && l.pickup_lat != null && l.pickup_lng != null;
           return {
             id: o.id,
             load_id: o.load_id,
@@ -103,8 +112,9 @@ module.exports = async (req, res) => {
                   status: l.status
                 }
               : null,
-            // Telefon faqat taklif qabul qilingan bo'lsa ko'rinadi
-            owner_phone: accepted && l ? l.phone || null : null
+            // Telefon va yuklash joyi faqat taklif qabul qilingan bo'lsa ko'rinadi
+            owner_phone: accepted && l ? l.phone || null : null,
+            pickup: hasPin ? { lat: l.pickup_lat, lng: l.pickup_lng } : null
           };
         });
 
@@ -147,7 +157,11 @@ module.exports = async (req, res) => {
         price: o.price,
         message: o.message,
         status: o.status,
-        created_at: o.created_at
+        created_at: o.created_at,
+        driver_location:
+          o.driver_lat != null && o.driver_lng != null
+            ? { lat: o.driver_lat, lng: o.driver_lng }
+            : null
       }));
 
       return res.status(200).json({ success: true, offers });
@@ -168,6 +182,14 @@ module.exports = async (req, res) => {
       }
 
       const message = clean(body.message, 500);
+
+      // Haydovchining joylashuvi (ixtiyoriy)
+      let driverLat = coord(body.lat, -90, 90);
+      let driverLng = coord(body.lng, -180, 180);
+      if (driverLat === null || driverLng === null) {
+        driverLat = null;
+        driverLng = null;
+      }
 
       const loadRows = await db(`loads?id=eq.${loadId}&select=*&limit=1`);
       const load = loadRows && loadRows[0];
@@ -196,6 +218,8 @@ module.exports = async (req, res) => {
           driver_id: profile.id,
           price: Math.round(price),
           message: message || null,
+          driver_lat: driverLat,
+          driver_lng: driverLng,
           status: "pending"
         })
       });
@@ -220,9 +244,13 @@ module.exports = async (req, res) => {
             `Taklif narxi: ${formatMoney(price)} so‘m\n` +
             `Haydovchi: ${escapeHtml(driverName)}` +
             (message ? `\nIzoh: ${escapeHtml(message)}` : "") +
+            (driverLat !== null ? "\n📍 Haydovchi joylashuvi pastda" : "") +
             "\n\nYukway.uz";
 
           notified = await sendMessage(chatId, text);
+          if (notified && driverLat !== null) {
+            await sendLocation(chatId, driverLat, driverLng);
+          }
         }
       } catch (notifyError) {
         console.error("Bildirishnoma xatosi:", notifyError.message);
@@ -301,7 +329,7 @@ module.exports = async (req, res) => {
       })
     });
 
-    // Haydovchiga xabar: taklif qabul qilindi + e'lon egasining telefoni
+    // Haydovchiga xabar: taklif qabul qilindi + telefon + yuklash joyi
     let notified = false;
     try {
       const driverRows = await db(
@@ -309,14 +337,19 @@ module.exports = async (req, res) => {
       );
       const chatId = driverRows?.[0]?.telegram_id;
       if (chatId) {
+        const hasPin = load.pickup_lat != null && load.pickup_lng != null;
         const text =
           "✅ <b>Taklifingiz qabul qilindi</b>\n" +
           `${escapeHtml(load.from_city)} → ${escapeHtml(load.to_city)}\n` +
           `Yuk: ${escapeHtml(load.cargo_name)}\n` +
           `Narx: ${formatMoney(offer.price)} so‘m\n` +
           (load.phone ? `Yuk egasi telefoni: ${escapeHtml(load.phone)}\n` : "") +
+          (hasPin ? "📍 Yuklash joyi pastda\n" : "") +
           "\nYukway.uz";
         notified = await notifyDriver(chatId, text);
+        if (notified && hasPin) {
+          await sendLocation(chatId, load.pickup_lat, load.pickup_lng);
+        }
       }
     } catch (notifyError) {
       console.error("Bildirishnoma xatosi:", notifyError.message);
