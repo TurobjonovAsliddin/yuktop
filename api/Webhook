@@ -38,8 +38,37 @@ const HELP =
   "4️⃣ Taklif qabul qilingach, haydovchiga yuk egasining telefoni va yuklash joyi yuboriladi.\n\n" +
   "Ilovani ochish: /start";
 
+// Guruhdagi xabarni OWNER_CHAT_ID ga forward qiladi
+async function forwardToOwner(msg) {
+  const owner = (process.env.OWNER_CHAT_ID || "").trim();
+  const token = (process.env.TELEGRAM_BOT_TOKEN || process.env.BOT_TOKEN || "").trim();
+  if (!owner || !token) {
+    console.error("forward: OWNER_CHAT_ID yoki bot token topilmadi");
+    return;
+  }
+
+  const r = await fetch(`https://api.telegram.org/bot${token}/forwardMessage`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      chat_id: owner,
+      from_chat_id: msg.chat.id,
+      message_id: msg.message_id
+    })
+  });
+  if (!r.ok) console.error("forward xatosi:", await r.text());
+}
+
 async function onMessage(msg, req) {
-  if (!msg.chat || msg.chat.type !== "private") return;
+  if (!msg.chat) return;
+
+  // Guruh xabarlari: faqat egaga yuboramiz, guruhga javob yozmaymiz
+  if (msg.chat.type === "group" || msg.chat.type === "supergroup") {
+    await forwardToOwner(msg);
+    return;
+  }
+
+  if (msg.chat.type !== "private") return;
   const text = String(msg.text || "").trim();
   const base = getAppUrl(req);
 
