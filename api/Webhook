@@ -38,8 +38,19 @@ const HELP =
   "4️⃣ Taklif qabul qilingach, haydovchiga yuk egasining telefoni va yuklash joyi yuboriladi.\n\n" +
   "Ilovani ochish: /start";
 
+// Faqat "Isuzu kerak" mazmunidagi xabarlar (lotin va kirill)
+const ISUZU_RE = /isuz|исуз/;
+const KERAK_RE = /kere|кере|керак|нуж(ен|на|но|ны)|(^|[^a-zа-яё])(kk|кк)([^a-zа-яё]|$)/;
+
+function isIsuzuRequest(msg) {
+  const text = String(msg.text || msg.caption || "").toLowerCase();
+  return ISUZU_RE.test(text) && KERAK_RE.test(text);
+}
+
 // Guruhdagi xabarni OWNER_CHAT_ID ga forward qiladi
 async function forwardToOwner(msg) {
+  if (!isIsuzuRequest(msg)) return;
+
   const owner = (process.env.OWNER_CHAT_ID || "").trim();
   const token = (process.env.TELEGRAM_BOT_TOKEN || process.env.BOT_TOKEN || "").trim();
   if (!owner || !token) {
